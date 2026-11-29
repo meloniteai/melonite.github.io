@@ -66,9 +66,9 @@ test('all report figures and accessible tables survive static generation under a
   assert.equal((article.html.match(/<table>/g)||[]).length,9);
   for(const id of Object.keys(figureTitles).filter(id=>!['baseline','pass-rate'].includes(id))) assert(article.html.includes(`data-benchmark-chart="${id}"`));
   assert(article.html.includes('class="benchmark-leaderboard-table"'));
-  const icons = [...article.html.matchAll(/class="benchmark-provider-icon" src="[^"]+\/(openai|anthropic|google|mistral|nvidia|zai)\.png"/g)].map(match=>match[1]);
-  assert.equal(icons.length,14);
-  assert.deepEqual([...new Set(icons)].sort(),['anthropic','google','mistral','nvidia','openai','zai']);
+  const icons = [...article.html.matchAll(/class="benchmark-provider-icon" src="[^"]+\/(openai|anthropic|google|mistral|nvidia|zai|kimi)\.png"/g)].map(match=>match[1]);
+  assert.equal(icons.length,15);
+  assert.deepEqual([...new Set(icons)].sort(),['anthropic','google','kimi','mistral','nvidia','openai','zai']);
   const ids = [...article.html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'Article IDs must remain unique.');
   for (const [, target] of (article.html + article.contents).matchAll(/href="#([^"]+)"/g)) assert(ids.includes(target), `Missing section target: ${target}`);
@@ -89,7 +89,7 @@ test('combined leaderboard pairs both metrics by model and preserves source orde
   const originalLabels=data.configurations.map(c=>c.label);
   const {headers,rows}=figureTable('baseline',data);
   assert.deepEqual(headers,['Model / effort','Mean reward (0–100)','Pass rate (%)']);
-  assert.equal(rows.length,14);
+  assert.equal(rows.length,15);
   for(const [i,row] of rows.entries()) {
     if(i) assert(Number(rows[i-1][1])>=Number(row[1]));
     if(row[0]==='Mistral Large 4 / high') {
@@ -98,6 +98,10 @@ test('combined leaderboard pairs both metrics by model and preserves source orde
     }
     if(row[0]==='NVIDIA Nemotron 3.5 Super VL') {
       assert.deepEqual(row,['NVIDIA Nemotron 3.5 Super VL','43.4','0.0']);
+      continue;
+    }
+    if(row[0]==='Kimi K3.1 Pro / max') {
+      assert.deepEqual(row,['Kimi K3.1 Pro / max','66.4','0.0']);
       continue;
     }
     if(row[0]==='GLM 5.3 / max') {
@@ -123,9 +127,12 @@ test('Model addenda appear only in the leaderboard, pass rate and Pareto', () =>
   assert.deepEqual(paretoRows(data).filter(point=>point.frontier && point.label!==nemotron), data.pareto.filter(point=>point.frontier));
   const glm='GLM 5.3 / max';
   assert.deepEqual(figureTable('pass-rate',data).rows.find(row=>row[0]===glm),[glm,'0.0']);
-  assert.deepEqual(figureTable('pareto',data).rows.find(row=>row[0]===glm),[glm,'60.9','1.64','No']);
-  assert(!data.pareto.some(point=>point.label===label || point.label===glm));
+  assert.deepEqual(figureTable('pareto',data).rows.find(row=>row[0]===glm),[glm,'60.9','2.15','No']);
+  const kimi='Kimi K3.1 Pro / max';
+  assert.deepEqual(figureTable('pass-rate',data).rows.find(row=>row[0]===kimi),[kimi,'0.0']);
+  assert.deepEqual(figureTable('pareto',data).rows.find(row=>row[0]===kimi),[kimi,'66.4','5.28','No']);
+  assert(!data.pareto.some(point=>point.label===label || point.label===glm || point.label===kimi));
   for(const id of Object.keys(figureTitles).filter(id=>!['baseline','pass-rate','pareto'].includes(id))) {
-    assert(!figureTable(id,data).rows.some(row=>row[0]===label || row[0]===nemotron || row[0]===glm),id);
+    assert(!figureTable(id,data).rows.some(row=>row[0]===label || row[0]===nemotron || row[0]===glm || row[0]===kimi),id);
   }
 });
