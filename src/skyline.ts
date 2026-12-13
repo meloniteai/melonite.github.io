@@ -246,7 +246,7 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
     toneMapped: false,
   });
   const skyMesh = new THREE.Mesh(skyGeometry, skyMaterial);
-  skyMesh.name = 'Dry-brush sunset sky';
+  skyMesh.name = 'Fine-grain sunset sky';
   skyMesh.renderOrder = -10;
   skyMesh.frustumCulled = false;
   let resources: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [];
