@@ -65,9 +65,9 @@ test('all report figures and accessible tables survive static generation under a
   assert.equal((article.html.match(/data-benchmark-chart=/g)||[]).length,9);
   assert.equal((article.html.match(/<table>/g)||[]).length,9);
   for(const id of Object.keys(figureTitles).filter(id=>!['baseline','pass-rate'].includes(id))) assert(article.html.includes(`data-benchmark-chart="${id}"`));
-  assert(article.html.includes('class="benchmark-leaderboard-table"'));
+  assert(article.html.includes('class="benchmark-columns"'));
   const icons = [...article.html.matchAll(/class="benchmark-provider-icon" src="[^"]+\/(openai|anthropic|google|mistral|nvidia|zai|kimi)\.png"/g)].map(match=>match[1]);
-  assert.equal(icons.length,15);
+  assert.equal(icons.length,30);
   assert.deepEqual([...new Set(icons)].sort(),['anthropic','google','kimi','mistral','nvidia','openai','zai']);
   const ids = [...article.html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'Article IDs must remain unique.');
@@ -83,6 +83,26 @@ test('all report figures and accessible tables survive static generation under a
   assert(article.html.includes('recorded costs or API-equivalent estimates'));
   assert.throws(()=>parseArticle('---\ntitle: Bad figure\n---\n```cre-chart\nunknown\n```','bad.md'),/Unknown Blue Cell Bench figure/);
   assert.throws(()=>parseArticle('---\ntitle: Bad dashboard\n---\n````cre-dashboard\n```cre-chart\ncost\n```\n````','bad.md'),/all seven supplementary charts/);
+});
+
+test('leaderboard renders reward then pass rate with every static value and accessible sorting', async () => {
+  const source=await readFile(new URL('../content/posts/blue-cell-bench.md',import.meta.url),'utf8');
+  const {html}=parseArticle(source,'blue-cell-bench.md');
+  const figures=[...html.matchAll(/<figure class="benchmark-figure benchmark-leaderboard"[\s\S]*?<\/figure>/g)].map(match=>match[0]);
+  assert.equal(figures.length,2);
+  for (const [index,figure] of figures.entries()) {
+    assert(figure.includes(`id="figure-${index ? 'pass-rate' : 'baseline'}"`));
+    assert(figure.includes(`data-leaderboard-sort="${index ? 'passRate' : 'score'}"`));
+    assert(figure.includes('data-sort-direction="descending"'));
+    assert(figure.includes('aria-live="polite"'));
+    const rows=[...figure.matchAll(/<li data-score="[\s\S]*?<\/li>/g)].map(match=>match[0]);
+    const expected=figureTable(index ? 'pass-rate' : 'baseline',data).rows;
+    assert.equal(rows.length,expected.length);
+    expected.forEach((row,i)=>{
+      assert(rows[i].includes(row[0]));
+      assert(rows[i].includes(`class="benchmark-score-value">${row[1]}${index?'%':''}</span>`));
+    });
+  }
 });
 
 test('combined leaderboard pairs both metrics by model and preserves source ordering',()=>{

@@ -6,23 +6,31 @@ import { benchmarkProvider, chartPalette, configurationColor } from '../src/benc
 
 const data: BenchmarkData = JSON.parse(readFileSync(new URL('../public/research/cre-bench/chart-data.json', import.meta.url), 'utf8'));
 function renderLeaderboard(): string {
-  const ranked = leaderboardRows(data);
-  const bestReward = ranked[0].meanReward;
-  const bestPass = Math.max(...ranked.map(c=>c.passRate));
-  const cell = (value: number, color: string, suffix: string, best: boolean) => `<td class="benchmark-score${best?' benchmark-score-best':''}"><span class="benchmark-meter" aria-hidden="true"><span style="width:${value}%;background:${color}"></span></span><span class="benchmark-score-value">${format(value)}${suffix}</span></td>`;
+  const configurations = leaderboardRows(data);
   const name = (label: string, family: string) => {
     const provider = benchmarkProvider(family);
     const icon = provider ? `<img class="benchmark-provider-icon" src="../../assets/cre-bench/lab-icons/${provider}.png" width="16" height="16" alt="">` : '';
-    return `<span class="benchmark-model-name">${icon}<span>${escapeHtml(label)}</span></span>`;
+    return `${icon}<span>${escapeHtml(label)}</span>`;
   };
-  return `<figure class="benchmark-figure benchmark-leaderboard" id="figure-baseline" aria-labelledby="title-baseline">
-    <figcaption id="title-baseline">${figureTitles.baseline}</figcaption>
-    <div class="benchmark-leaderboard-scroll"><table class="benchmark-leaderboard-table" aria-label="Mean reward and pass rate by model and effort">
-      <colgroup><col style="width:36%"><col style="width:32%"><col style="width:32%"></colgroup>
-      <thead><tr><th scope="col">Model / effort</th><th scope="col" aria-sort="descending"><button data-leaderboard-sort="score">Mean reward <span>(0–100)</span><span class="benchmark-sort-arrow" aria-hidden="true"> ↓</span></button></th><th scope="col" aria-sort="none"><button data-leaderboard-sort="passRate">Pass rate <span>(%)</span><span class="benchmark-sort-arrow" aria-hidden="true"></span></button></th></tr></thead>
-      <tbody>${ranked.map(c=>`<tr data-score="${c.meanReward}" data-pass-rate="${c.passRate}"><th scope="row">${name(c.label,c.family)}</th>${cell(c.meanReward,c.meanReward===bestReward?chartPalette.navy:configurationColor(c.family),'',c.meanReward===bestReward)}${cell(c.passRate,c.passRate===bestPass?chartPalette.navy:chartPalette.teal,'%',c.passRate===bestPass)}</tr>`).join('')}</tbody>
-    </table></div><span class="benchmark-sr-only" data-leaderboard-status aria-live="polite">Sorted by mean reward, descending.</span>
-  </figure>`;
+  return (['score', 'passRate'] as const).map(key => {
+    const passing = key === 'passRate';
+    const id = passing ? 'pass-rate' : 'baseline';
+    const title = passing ? 'Binary pass rate' : 'Mean reward';
+    const metric = passing ? 'Pass rate' : 'Mean reward';
+    const unit = passing ? '%' : '0–100';
+    const value = (c: typeof configurations[number]) => passing ? c.passRate : c.meanReward;
+    const ranked = [...configurations].sort((a,b) => value(b)-value(a));
+    const best = value(ranked[0]);
+    return `<figure class="benchmark-figure benchmark-leaderboard" id="figure-${id}" aria-labelledby="title-${id}" data-leaderboard-reveal>
+      <figcaption id="title-${id}"><span>${title} <small>(${unit})</small></span><button disabled data-leaderboard-sort="${key}" data-sort-direction="descending" aria-label="Sort ${metric.toLowerCase()} from lowest to highest">Highest first <span aria-hidden="true">↓</span></button></figcaption>
+      <div class="benchmark-leaderboard-scroll" tabindex="0" role="region" aria-label="${title} by model and effort; scroll horizontally on small screens">
+        <div class="benchmark-column-chart">
+          <div class="benchmark-axis" aria-hidden="true">${[100,75,50,25,0].map(tick=>`<span style="top:${100-tick}%">${tick}${passing?'%':''}</span>`).join('')}</div>
+          <ol class="benchmark-columns" style="--model-count:${ranked.length}" role="list" aria-label="${title} by model and effort, highest first">${ranked.map(c=>`<li data-score="${c.meanReward}" data-pass-rate="${c.passRate}" style="--value:${value(c)}"${value(c)===best?' class="benchmark-score-best"':''}><span class="benchmark-model-name">${name(c.label,c.family)}</span><span class="benchmark-meter"><span aria-hidden="true" style="height:${value(c)}%;background:${value(c)===best?chartPalette.navy:passing?chartPalette.teal:configurationColor(c.family)}"></span><span class="benchmark-score-value">${format(value(c))}${passing?'%':''}</span></span></li>`).join('')}</ol>
+        </div>
+      </div><span class="benchmark-sr-only" data-leaderboard-status aria-live="polite">Sorted by ${metric.toLowerCase()}, descending.</span>
+    </figure>`;
+  }).join('\n');
 }
 
 export function renderBenchmarkFigure(id: string, notes = ''): string {

@@ -29,8 +29,6 @@ Blue Cell Bench is challenging for frontier models. Binary pass rates range from
 baseline
 ```
 
-*Mean reward (0–100) and passing submissions (%). Select a column heading to sort.*
-
 ## Reward–Cost Pareto
 
 ```cre-chart
