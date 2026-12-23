@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { normalizeBase, projectRoot, parseArticle } from './generate-posts.ts';
@@ -8,6 +9,9 @@ import { site } from '../src/site.ts';
 const base = normalizeBase(process.env.BASE_PATH);
 const output = join(projectRoot, 'dist');
 const files = await readdir(join(projectRoot, 'content/posts'));
+const favicon = await readFile(join(output, 'favicon.svg'), 'utf8');
+assert(favicon.includes('fill="#000000"') && favicon.includes('fill="white"'), 'Expected the black Melonite mark.');
+const iconRevision = createHash('sha256').update(favicon).digest('hex').slice(0, 12);
 const pages = ['index.html', ...partnerPaths.map((path) => path + 'index.html')];
 const partners = await readFile(join(output, 'partners/index.html'), 'utf8');
 assert(partners.includes(`data-endpoint="${partnerEndpoint()}"`), 'Partners form must use the configured Worker endpoint.');
@@ -69,7 +73,7 @@ for (const page of pages) {
   assert.equal(png.readUInt32BE(20), 630);
   assert(png.length < 300_000, `${page}: keep preview images small for messaging apps.`);
   for (const icon of ['favicon.ico', 'favicon.svg', 'favicon-32x32.png', 'apple-touch-icon.png']) {
-    assert(html.includes(`href="${base}${icon}"`), `${page}: missing ${icon} link.`);
+    assert(html.includes(`href="${base}${icon}?v=${iconRevision}"`), `${page}: missing ${icon} link.`);
   }
 }
 for (const [name, size] of [['favicon-32x32.png', 32], ['apple-touch-icon.png', 180]] as const) {

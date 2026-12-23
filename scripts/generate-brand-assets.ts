@@ -4,13 +4,13 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { site } from '../src/site.ts';
 import { socialImagePath } from './page-metadata.ts';
+import { faviconSvg, logoSource } from './brand-icon.ts';
 import type { PageMetadata } from './page-metadata.ts';
 
 const fonts = Promise.all([400, 500, 600].map(async (weight) => ({
   name: 'Cormorant Garamond', weight: weight as 400 | 500 | 600,
   data: await readFile(new URL(import.meta.resolve(`@fontsource/cormorant-garamond/files/cormorant-garamond-latin-${weight}-normal.woff`))),
 })));
-const logoSource = readFile(new URL('../assets/inspo/header-logo.svg', import.meta.url), 'utf8');
 
 async function writeChanged(path: string, data: string | Buffer): Promise<void> {
   const bytes = Buffer.from(data);
@@ -37,7 +37,7 @@ function ico(images: { size: number; png: Buffer }[]): Buffer {
 
 export async function renderSocialCard(page: PageMetadata): Promise<Buffer> {
   const title = page.path ? page.title : page.description;
-  const logo = `data:image/svg+xml;base64,${Buffer.from(await logoSource).toString('base64')}`;
+  const logo = `data:image/svg+xml;base64,${Buffer.from(logoSource).toString('base64')}`;
   const node = {
     type: 'div', props: { style: {
       width: 1200, height: 630, display: 'flex', flexDirection: 'column',
@@ -65,11 +65,8 @@ export async function renderSocialCard(page: PageMetadata): Promise<Buffer> {
 export async function generateBrandAssets(root: string, pages: PageMetadata[]): Promise<void> {
   const directory = join(root, 'public');
   await mkdir(join(directory, 'social'), { recursive: true });
-  // Keep the existing mark's proportions and add a small, square transparent margin.
-  const logo = (await logoSource).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-  const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g transform="translate(2 6.5)">${logo}</g></svg>`;
-  await writeChanged(join(directory, 'favicon.svg'), icon);
-  const raster = (size: number, background?: string) => new Resvg(icon, {
+  await writeChanged(join(directory, 'favicon.svg'), faviconSvg);
+  const raster = (size: number, background?: string) => new Resvg(faviconSvg, {
     fitTo: { mode: 'width', value: size }, background, font: { loadSystemFonts: false },
   }).render().asPng();
   await writeChanged(join(directory, 'favicon-32x32.png'), raster(32));

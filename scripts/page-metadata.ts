@@ -1,5 +1,6 @@
 import { site } from '../src/site.ts';
 import { escapeHtml } from '../src/site-layout.ts';
+import { iconRevision } from './brand-icon.ts';
 
 export interface PageMetadata {
   title: string;
@@ -25,10 +26,10 @@ export function renderPageMetadata(page: PageMetadata, base: string): string {
   return [
     meta('name', 'description', page.description),
     `<link rel="canonical" href="${escapeHtml(absolute(page.path))}" />`,
-    `<link rel="icon" href="${base}favicon.ico" sizes="16x16 32x32 48x48" />`,
-    `<link rel="icon" type="image/png" href="${base}favicon-32x32.png" sizes="32x32" />`,
-    `<link rel="icon" type="image/svg+xml" href="${base}favicon.svg" sizes="any" />`,
-    `<link rel="apple-touch-icon" href="${base}apple-touch-icon.png" sizes="180x180" />`,
+    `<link rel="icon" href="${base}favicon.ico?v=${iconRevision}" sizes="16x16 32x32 48x48" />`,
+    `<link rel="icon" type="image/png" href="${base}favicon-32x32.png?v=${iconRevision}" sizes="32x32" />`,
+    `<link rel="icon" type="image/svg+xml" href="${base}favicon.svg?v=${iconRevision}" sizes="any" />`,
+    `<link rel="apple-touch-icon" href="${base}apple-touch-icon.png?v=${iconRevision}" sizes="180x180" />`,
     meta('property', 'og:type', page.type ?? 'website'),
     meta('property', 'og:site_name', site.name),
     meta('property', 'og:locale', 'en_US'),
