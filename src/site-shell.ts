@@ -81,8 +81,11 @@ function bindHeader() {
       docked = nextDocked;
       header.classList.toggle('is-docked', docked);
     }
+    // The phone header floats at its original width, including the wordmark.
+    header.classList.toggle('is-compact', docked && !phone.matches);
     // Sample the latest position once per frame, with no catch-up animation.
-    const progress = reduced.matches ? Number(docked) : Math.min(1, Math.max(0, (y - 12) / 156));
+    const progress = phone.matches ? 0
+      : reduced.matches ? Number(docked) : Math.min(1, Math.max(0, (y - 12) / 156));
     if (progress === previous) return;
     previous = progress;
     // Finish hiding the wordmark before a fast scroll brings the links across it.
@@ -97,6 +100,7 @@ function bindHeader() {
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('pageshow', update);
   reduced.addEventListener('change', update);
+  phone.addEventListener('change', update);
   measure();
   render();
 }

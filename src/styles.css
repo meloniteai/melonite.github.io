@@ -89,15 +89,15 @@ html { scroll-padding-top: calc(var(--header-height, 44px) + 36px); }
   white-space: nowrap;
   overflow: hidden;
 }
-.site-header.is-docked .site-name { gap: 0; }
-.site-header.is-docked .site-name span { max-width: 0; opacity: 0; visibility: hidden; }
+.site-header.is-compact .site-name { gap: 0; }
+.site-header.is-compact .site-name span { max-width: 0; opacity: 0; visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .site-header::before { transition: opacity 100ms ease-out; }
   .site-name { transition: gap 110ms ease-out; }
   .site-name span {
     transition: max-width 110ms ease-out, opacity 90ms ease-out 20ms, visibility 110ms;
   }
-  .site-header.is-docked .site-name span { transition-delay: 0s; }
+  .site-header.is-compact .site-name span { transition-delay: 0s; }
   .site-header.is-contracting .site-name,
   .site-header.is-contracting .site-name span { transition: none; }
 }
@@ -604,9 +604,10 @@ html { scroll-padding-top: calc(var(--header-height, 44px) + 36px); }
     overflow-y: auto;
   }
 }
-@media (max-width: 540px) {
-  .site-name span { display: none; }
-  .site-name { gap: 0; }
+@media (max-width: 355px) {
+  .site-name { font-size: 19px; gap: 6px; }
+  .site-logo { width: 36px; }
+  .site-nav { font-size: 16px; gap: 6px; }
 }
 
 @media (pointer: fine) and (orientation: landscape) and (min-width: 640px) and (max-width: 960px) and (max-height: 480px) {
