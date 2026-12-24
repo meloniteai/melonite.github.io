@@ -17,7 +17,13 @@ export function renderHeader(base: string, logoUrl: string, currentPage?: 'partn
       <span aria-hidden="true">·</span>
       <a href="${escapeHtml(base + 'resources/')}"${currentPage === 'resources' ? ' aria-current="page"' : ''}>Resources</a>
       <span aria-hidden="true">·</span>
-      <a href="${escapeHtml(base + 'partners/')}"${currentPage === 'partners' ? ' aria-current="page"' : ''}>Partner With Us</a>
+      <a href="${escapeHtml(base + 'partners/')}"${currentPage === 'partners' ? ' aria-current="page"' : ''} class="partner-link">Partner With Us</a>
+      <button type="button" hidden class="menu-toggle" aria-label="Menu" aria-controls="mobile-menu" aria-expanded="false">
+        <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
+          <path d="M1 2H21M1 9H21M1 16H21" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </button>
+      <div id="mobile-menu" hidden></div>
     </nav>
   </header>`;
 }

@@ -158,7 +158,7 @@ function illuminate(now: number) {
   }
 }
 function updateGlints(active: HTMLElement | undefined | null) {
-  if (desktop.matches && active?.dataset.plate === 'tools') {
+  if (active?.dataset.plate === 'tools') {
     if (!glintFrame) glintFrame = requestAnimationFrame(illuminate);
   } else if (glintFrame) {
     cancelAnimationFrame(glintFrame);
@@ -244,3 +244,101 @@ window.addEventListener('scroll', () => {
     selectActive();
   });
 }, { passive: true });
+
+// On compact screens Safari may lack view timelines. Seek paused effects
+// directly from the actual scroll position, including momentum and reversal.
+function compactSequence(figure: HTMLElement) {
+  const effects: Animation[] = [];
+  const add = (el: Element, keyframes: Keyframe[], start = 0, end = 1) => {
+    const effect = el.animate(keyframes, {
+      duration: (end - start) * 1000, delay: start * 1000, fill: 'both', easing: 'ease-in-out',
+    });
+    effect.pause();
+    effects.push(effect);
+  };
+  const first = figure.dataset.plate === 'files';
+  add(figure, [{ opacity: 0 }, { opacity: 1 }], 0, first ? .42 : .6);
+  figure.querySelectorAll<HTMLElement>('[data-depth]').forEach(el => {
+    const layer = Number(el.dataset.depth);
+    const offset = ['-5%, 4%', '4%, -2%', '-3%, -6%'][layer];
+    add(el, [
+      { transform: `translate(${offset}) scale(.94,.88)`, transformOrigin: 'center', opacity: .28 },
+      { transform: 'none', transformOrigin: 'center', opacity: 1 },
+    ], layer * .11, .78 + layer * .11);
+  });
+  figure.querySelectorAll('[data-callout], .matrix-nodes').forEach((el, i) =>
+    add(el, [{ opacity: 0 }, { opacity: 1 }], .42 + i * .06, 1));
+  for (const selector of ['.matrix-column', '.task-record']) {
+    const groups = figure.querySelectorAll(selector);
+    groups.forEach((el, i) => {
+      const start = .45 * i / groups.length;
+      const transform = selector === '.matrix-column' ? 'scaleX(.08)' : 'translateX(-12px)';
+      add(el, [
+        { opacity: 0, transform, transformBox: 'fill-box', transformOrigin: 'center' },
+        { opacity: 1, transform: 'none', transformBox: 'fill-box', transformOrigin: 'center' },
+      ], start, start + .55);
+    });
+  }
+  const strokes = figure.querySelectorAll('.matrix-trace, .curve-axes path, .ink-curve');
+  strokes.forEach((el, i) => {
+    const start = el.closest('.curve-axes') ? 0 : .28 * i / strokes.length;
+    add(el, [{ strokeDasharray: '1', strokeDashoffset: 1 }, { strokeDasharray: '1', strokeDashoffset: 0 }], start, start + .72);
+  });
+  let previous = -1;
+  return {
+    figure, first,
+    seek(progress: number) {
+      const time = Math.round(1000 * Math.max(0, Math.min(1, progress)));
+      if (time === previous) return;
+      previous = time;
+      for (const effect of effects) effect.currentTime = time;
+    },
+    dispose() { for (const effect of effects) effect.cancel(); },
+  };
+}
+
+function syncCompactMotion() {
+  let sequences = figures.map(compactSequence);
+  let pendingFrame = 0;
+  function paint() {
+    pendingFrame = 0;
+    const height = document.documentElement.clientHeight;
+    const y = Math.max(0, scrollY);
+    const remaining = document.documentElement.scrollHeight - height - y;
+    const progress = sequences.map(({ figure, first }) => {
+      const box = figure.getBoundingClientRect();
+      const travel = Math.min(height * .46, box.height * 2.25);
+      const entry = (height - box.top) / travel;
+      if (first) return Math.min(y / (height * .21), (height - box.top) / (height * .32));
+      // The final diagram can reach the footer before it reaches mid-screen.
+      return Math.max(entry, 1 - remaining / travel);
+    });
+    sequences.forEach((sequence, i) => sequence.seek(progress[i]));
+  }
+  function requestPaint() {
+    if (!pendingFrame) pendingFrame = requestAnimationFrame(paint);
+  }
+  const observer = new ResizeObserver(requestPaint);
+  observer.observe(document.querySelector('.process-main')!);
+  window.addEventListener('scroll', requestPaint, { passive: true });
+  window.addEventListener('resize', requestPaint);
+  window.visualViewport?.addEventListener('resize', requestPaint);
+  paint();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener('scroll', requestPaint);
+    window.removeEventListener('resize', requestPaint);
+    window.visualViewport?.removeEventListener('resize', requestPaint);
+    cancelAnimationFrame(pendingFrame);
+    sequences.forEach(sequence => sequence.dispose());
+    sequences = [];
+  };
+}
+let stopCompact: (() => void) | undefined;
+function configureCompactMotion() {
+  stopCompact?.();
+  stopCompact = !desktop.matches && motion.matches ? syncCompactMotion() : undefined;
+}
+desktop.addEventListener('change', configureCompactMotion);
+motion.addEventListener('change', configureCompactMotion);
+configureCompactMotion();

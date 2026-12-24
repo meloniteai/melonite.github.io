@@ -5,6 +5,49 @@ function bindHeader() {
   if (!header) return;
   const logo = header.querySelector<HTMLElement>('.site-logo')!;
   const nav = header.querySelector<HTMLElement>('.site-nav')!;
+  const button = nav.querySelector<HTMLButtonElement>('.menu-toggle')!;
+  const panel = nav.querySelector<HTMLElement>('#mobile-menu')!;
+  const phone = matchMedia('(max-width: 735px), (pointer: coarse) and (max-width: 960px) and (max-height: 480px)');
+  for (const link of nav.querySelectorAll(':scope > a')) panel.append(link.cloneNode(true));
+  const toggle = (open: boolean) => {
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  };
+  const reset = () => {
+    toggle(false);
+    button.hidden = !phone.matches;
+  };
+  reset();
+  phone.addEventListener('change', reset);
+  window.addEventListener('pageshow', reset);
+  button.addEventListener('click', event => {
+    toggle(panel.hidden);
+    if (!panel.hidden && event.detail === 0) panel.querySelector('a')?.focus({ preventScroll: true });
+  });
+  nav.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (event.target !== button && !panel.contains(event.target as Node)) return;
+    event.preventDefault();
+    toggle(true);
+    const links = [...panel.querySelectorAll('a')];
+    const index = links.indexOf(event.target as HTMLAnchorElement);
+    const next = event.key === 'ArrowDown' ? index + 1 : (index <= 0 ? links.length : index) - 1;
+    links[next % links.length].focus({ preventScroll: true });
+  });
+  nav.addEventListener('click', event => {
+    if ((event.target as Element).closest('a')) toggle(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !panel.hidden) {
+      toggle(false);
+      button.focus({ preventScroll: true });
+    }
+  });
+  const dismiss = (event: Event) => {
+    if (!panel.hidden && !nav.contains(event.target as Node)) toggle(false);
+  };
+  document.addEventListener('pointerdown', dismiss);
+  document.addEventListener('focusin', dismiss);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const style = header.style;
 
@@ -14,17 +57,12 @@ function bindHeader() {
     const width = header.clientWidth;
     const mark = logo.getBoundingClientRect();
     const menu = nav.getBoundingClientRect();
-    const stacked = getComputedStyle(header).flexDirection === 'column';
     const available = document.documentElement.clientWidth - mark.width - menu.width;
-    const gap = Math.min(stacked ? 16 : 24, Math.max(8, available - 32));
+    const gap = Math.min(width < 540 ? 16 : 24, Math.max(8, available - 32));
     const inset = (width - mark.width - menu.width - gap) / 2;
     const padding = Math.min(18, Math.max(8, (available - gap) / 2 - 4));
-    const lift = stacked ? header.clientHeight - (mark.height + menu.height) / 2 : 0;
-    style.setProperty('--mark-offset', stacked ? 'calc(50% - ' + mark.width / 2 + 'px)' : '0px');
-    style.setProperty('--mark-x', (stacked ? -(menu.width + gap) / 2 : inset) + 'px');
-    style.setProperty('--menu-x', (stacked ? (mark.width + gap) / 2 : -inset) + 'px');
-    style.setProperty('--menu-lift', lift + 'px');
-    style.setProperty('--trim', (stacked ? header.clientHeight - mark.height : 0) + 'px');
+    style.setProperty('--mark-x', inset + 'px');
+    style.setProperty('--menu-x', -inset + 'px');
     style.setProperty('--compact-inset', (inset - padding) + 'px');
     document.documentElement.style.setProperty('--header-height', header.clientHeight + 'px');
   };
@@ -50,10 +88,6 @@ function bindHeader() {
     // Finish hiding the wordmark before a fast scroll brings the links across it.
     header.classList.toggle('is-contracting', progress > .4);
     style.setProperty('--contract', String(smooth(progress)));
-    // Keep links inside the curved ends as the stacked mobile menu rises.
-    style.setProperty('--slide', String(smooth(progress / .7)));
-    style.setProperty('--shift', String(smooth((progress - .38) / .5)));
-    style.setProperty('--rise', String(smooth((progress - .53) / .47)));
   };
   const update = () => {
     if (!frame) frame = requestAnimationFrame(render);

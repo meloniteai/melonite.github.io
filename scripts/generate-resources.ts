@@ -1,3 +1,5 @@
+import { Resvg } from '@resvg/resvg-js';
+import { readFileSync } from 'node:fs';
 import type { Article } from './generate-posts.ts';
 import { resourceArt } from './resource-art.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -5,6 +7,19 @@ import { join } from 'node:path';
 import { site } from '../src/site.ts';
 import { escapeHtml, renderHeader, renderFooter } from '../src/site-layout.ts';
 import { renderPageMetadata } from './page-metadata.ts';
+
+// Bake the source luminance into black ink coverage at build time. The
+// white JPEG matte becomes transparent before Safari composites the orbits.
+function gaiaInk() {
+  const jpeg = readFileSync(new URL('../assets/resources/gaia.jpg', import.meta.url));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="630" height="394">
+    <filter id="ink" color-interpolation-filters="sRGB">
+      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 -2.8 -.2 0 3.8"/>
+    </filter>
+    <image width="630" height="394" filter="url(#ink)" xlink:href="data:image/jpeg;base64,${jpeg.toString('base64')}"/>
+  </svg>`;
+  return new Resvg(svg).render().asPng().toString('base64');
+}
 
 export const resources = {
   title: 'Resources',
@@ -33,7 +48,7 @@ export async function generateResources(root: string, base: string, articles: Ar
         <h1>${escapeHtml(title)}</h1>
         <div class="resource-grid">
           ${articles.map(article => `<a class="resource-feature" href="${escapeHtml(base + article.path)}">
-            ${resourceArt[article.id] ? `<div class="resource-art" aria-hidden="true">${resourceArt[article.id]()}</div>` : ''}
+            ${resourceArt[article.id] ? `<div class="resource-art" aria-hidden="true">${resourceArt[article.id](article.id === 'gaia-re-partner' ? gaiaInk() : '')}</div>` : ''}
             <h2>${escapeHtml(article.title)} <span aria-hidden="true">→</span></h2>
             ${article.description ? `<p>${escapeHtml(article.description)}</p>` : ''}
           </a>`).join('\n')}

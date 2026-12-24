@@ -3,7 +3,7 @@
 // https://media.base44.com/images/public/69d6f75962def5f2a2ef02ec/ad16971e4_Gaia.jpg
 const repeat = (n: number, draw: (i: number) => string) => Array.from({length:n}, (_, i) => draw(i)).join('');
 
-function partnership() {
+function partnership(logo = '') {
   const orbits = [126, 274].map(x => repeat(32, i =>
     `<ellipse cx="${x}" cy="200" rx="${88 + i * .68}" ry="${104 + i * 1.72}" transform="rotate(${(i-16)*1.5} ${x} 200)" />`)).join('');
   return `<svg viewBox="0 0 400 400" aria-hidden="true">
@@ -11,7 +11,7 @@ function partnership() {
     <text x="104" y="229" text-anchor="middle" font-size="23" fill="#292929" font-weight="600">Melonite</text>
   </svg>
   <img class="resource-mark" src="/assets/inspo/header-logo.svg" alt="" />
-  <img class="resource-gaia" src="/assets/resources/gaia.jpg" alt="" />`;
+  <img class="resource-gaia" src="data:image/png;base64,${logo}" alt="" />`;
 }
 
 // A small hand-lettered bitmap title, drawn on the same pixel grid as the bevels.
@@ -103,7 +103,7 @@ export function workbook() {
   </svg>`;
 }
 
-export const resourceArt: Record<string, () => string> = {
+export const resourceArt: Record<string, (logo?: string) => string> = {
   'blue-cell-bench': workbook,
   'gaia-re-partner': partnership,
 };
