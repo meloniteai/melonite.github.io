@@ -259,7 +259,6 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
   Object.assign(renderer.domElement.style, { display: 'block', width: '100%', height: '100%' });
   container.appendChild(renderer.domElement);
 
-  const trace = blueStudy ? createRoofTrace(container, motion) : undefined;
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(0, POSTER_WIDTH, POSTER_HEIGHT, 0, 0.1, 100);
   camera.position.z = 10;
@@ -479,19 +478,22 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
     onError('The graphics context was interrupted. Reload the page to restore the artwork.');
   }
   renderer.domElement.addEventListener('webglcontextlost', contextLost);
+  const textMotion = createTextMotion(container, (distance) => {
+    scrollUniform.value += distance;
+    requestRender();
+  }, { enabled: motion, inputTarget: motionTarget, autoplayTouch: !blueStudy });
+  const trace = blueStudy ? createRoofTrace(container, motion, textMotion.followReveal) : undefined;
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   const heroCopy = container.closest('.landing-hero')?.firstElementChild;
   if (heroCopy) observer.observe(heroCopy);
   resize();
-  const textMotion = createTextMotion(container, (distance) => {
-    scrollUniform.value += distance;
-    requestRender();
-  }, { enabled: motion, inputTarget: motionTarget });
+  // Only the standalone sunset samples time. Keep the homepage GPU idle
+  // once the trace and pointer motion settle.
   const skyMotion = createSkyMotion(container, (seconds) => {
     skyUniforms.uSkyTime.value = seconds;
     requestRender();
-  }, motion);
+  }, motion && !blueStudy);
 
   async function exportPng(width = 2400) {
     if (disposed || lost) throw new Error('The artwork is unavailable. Reload the page and try again.');

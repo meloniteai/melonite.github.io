@@ -81,6 +81,30 @@ float mist(vec2 point, vec2 center, vec2 spread, float slope) {
   return exp(-dot(delta, delta));
 }
 
+// Lift the lower wash behind the taller roofs. The existing copy mask,
+// cloud highlights and glass reflection stay above these soft overlaps.
+vec3 horizonWash(vec2 p, vec3 air) {
+  float depth = p.y + .33 * smoothstep(.04, .86, p.x);
+  float amount = smoothstep(.38, .67, depth) * smoothstep(.24, .42, p.y);
+  vec3 cream = vec3(255., 253., 242.);
+  vec3 ice = vec3(224., 243., 253.);
+  vec3 ocean = vec3(8., 100., 170.);
+  vec3 glass = vec3(146., 208., 204.);
+  vec3 cyan = vec3(47., 173., 218.);
+  vec3 lowLight = mix(cream, vec3(216., 243., 239.), smoothstep(.68, .95, p.y));
+  vec3 wash = mix(lowLight, glass, smoothstep(.06, .57, p.x));
+  wash = mix(wash, ice, .84 * mist(p, vec2(.045, .61), vec2(.17, .11), -.44));
+  wash = mix(wash, ocean, .48 * mist(p, vec2(.085, .786), vec2(.15, .129), -.62));
+  wash = mix(wash, cyan, .59 * mist(p, vec2(.66, .465), vec2(.22, .136), -.38));
+  wash = mix(wash, glass, .68 * mist(p, vec2(.269, .617), vec2(.203, .146), -.53));
+  wash = mix(wash, ice, .88 * mist(p, vec2(.332, .498), vec2(.135, .21), .68));
+  // Keep a pale reflection through the middle, with deeper blue
+  // beside the spire and a softer cyan shoulder above it.
+  vec3 field = mix(air, wash, amount);
+  field = mix(field, cyan, .44 * mist(p, vec2(.79, .19), vec2(.24, .19), -.18));
+  return mix(field, ocean, .47 * mist(p, vec2(.51, .388), vec2(.225, .166), -.43));
+}
+
 // Daylight sampled in sRGB. Static, overlapping falloffs soften the haze
 // without introducing contours, moving noise or repeated cloud shapes.
 vec3 daytimeSky(vec2 p) {
@@ -88,6 +112,7 @@ vec3 daytimeSky(vec2 p) {
                  smoothstep(.1, .92, p.y));
   air += vec3(-3., 4., 0.) * smoothstep(.04, .4, p.y) * (1. - smoothstep(.4, .8, p.y));
   air = mix(air, vec3(225., 240., 242.), .24 * (1. - smoothstep(.135, .345, p.y)));
+  air = horizonWash(p, air);
   float haze = .27 * mist(p, vec2(.27, .133), vec2(.072, .047), -.36)
              + .18 * mist(p, vec2(.332, .101), vec2(.056, .065), .17)
              + .39 * mist(p, vec2(.054, .263), vec2(.115, .069), .22)
@@ -104,6 +129,31 @@ vec3 daytimeSky(vec2 p) {
   return mix(air, vec3(249., 253., 255.), haze);
 }
 
+// Soft, tapered reflections at different angles. Deepen the existing
+// pigment in the troughs and scatter white light over the raised folds.
+vec3 glassLight(vec2 p, vec3 field) {
+  float shade = .22 * mist(p, vec2(.23, .21), vec2(.27, .098), -1.04)
+              + .29 * mist(p, vec2(.53, .348), vec2(.36, .154), -.86)
+              + .12 * mist(p, vec2(.106, .69), vec2(.16, .076), -1.21);
+  float sheen = .48 * mist(p, vec2(.32, .296), vec2(.34, .125), -1.16)
+              + .23 * mist(p, vec2(.71, .315), vec2(.235, .062), -.72)
+              + .41 * mist(p, vec2(.44, .53), vec2(.38, .11), -.94)
+              + .19 * mist(p, vec2(.08, .51), vec2(.19, .24), -.42);
+  vec3 pigment = vec3(255.) - field;
+  vec3 shadow = field - shade * min(1.85 * pigment, field * .92);
+  return mix(shadow, vec3(255.), sheen);
+}
+
+// Combine independent pixel grain with softer clusters in CSS pixels.
+// A rotated sampling grid keeps the clusters off the display axes.
+float photographicGrain(vec2 uv) {
+  vec2 point = mat2(.8, .6, -.6, .8) * (uv * uSkyViewport);
+  float fine = filmGrain(uvec2(gl_FragCoord.xy));
+  float medium = skyGrain(point / .94) - .5;
+  float soft = skyGrain(point / 2.12 + vec2(39., 17.)) - .5;
+  return 33. * fine + 31. * medium + 15. * soft;
+}
+
 // Sky samples from assets/inspo/97e829ce06133233f550935cd7b4652e.jpg.
 // Warm accents are sampled from assets/inspo/sunset-warm-detail.png. The blue
 // sky transitions through turquoise, cream and gold into a muted coral horizon.
@@ -114,15 +164,7 @@ vec3 sunsetPaper(float surfaceStrength) {
   if (uBlueStudy) {
     vec2 skyPoint = vec2(studyX(uv.x), down);
     vec3 field = daytimeSky(skyPoint);
-    float grain = filmGrain(uvec2(gl_FragCoord.xy));
-    // A soft window reflection over the existing sea-glass sky.
-    float sheen = mist(skyPoint, vec2(.41, .25), vec2(.41, .135), -.31);
-    float offset = skyPoint.x - .59 + .69 * down - .18 * down * down;
-    float width = mix(.12, .053, smoothstep(-.09, .05, offset));
-    float reflection = exp(-pow(abs(offset) / width, 2.0))
-                     * exp(-pow(abs(down - .28) / .34, 2.0));
-    vec3 base = field + 17.0 * sheen;
-    vec3 color = (mix(base, vec3(255.), .46 * reflection) + grain * 10.0) / 255.0;
+    vec3 color = (glassLight(skyPoint, field) + photographicGrain(uv)) / 255.0;
     float sides = smoothstep(0.0, 0.26, uv.x) * smoothstep(0.0, 0.11, 1.0 - uv.x);
     if (uCopyBounds.x > 0.0) {
       sides = wrapCoverage(uv) * smoothstep(0.0, 0.11, 1.0 - studyX(uv.x));

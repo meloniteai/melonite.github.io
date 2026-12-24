@@ -10,7 +10,7 @@ export interface PageMetadata {
 }
 
 export const homeMetadata: PageMetadata = {
-  title: 'Melonite | Sovereign AI for finance', description: site.description, path: '',
+  title: 'Melonite | Sovereign AI for finance', description: site.introduction, path: '',
 };
 
 export function socialImagePath(path: string): string {

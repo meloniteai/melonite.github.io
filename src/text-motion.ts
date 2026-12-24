@@ -1,16 +1,18 @@
 /** Cursor-driven type on desktop, continuous type on touch screens. */
 export interface TextMotionOptions {
   enabled?: boolean;
+  autoplayTouch?: boolean;
   inputTarget?: HTMLElement | Document;
 }
 
 export function createTextMotion(
   element: HTMLElement,
   onFrame: (distance: number) => void,
-  { enabled = true, inputTarget = element }: TextMotionOptions = {},
+  { enabled = true, inputTarget = element, autoplayTouch = true }: TextMotionOptions = {},
 ) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const touchScreen = window.matchMedia('(hover: none) and (pointer: coarse)');
+  let reveal: Animation | null = null;
   let frame = 0;
   let lastFrame = 0;
   let lastInput = 0;
@@ -29,6 +31,7 @@ export function createTextMotion(
   element.dataset.motion = 'idle';
 
   function pause() {
+    reveal = null;
     cancelAnimationFrame(frame);
     frame = 0;
     velocity = 0;
@@ -49,7 +52,7 @@ export function createTextMotion(
 
   function synchronize() {
     if (!allowed()) pause();
-    else if (touchScreen.matches) start();
+    else if (reveal || (autoplayTouch && touchScreen.matches)) start();
   }
 
   function advance(now: number) {
@@ -62,16 +65,22 @@ export function createTextMotion(
     const dt = Math.min(Math.max((now - lastFrame) / 1000, 0), 0.05);
     lastFrame = now;
     const automatic = touchScreen.matches;
-    const target = automatic ? 16 : inside && now - lastInput < 100 ? targetVelocity : 0;
+    const target = automatic && autoplayTouch ? 16 : inside && now - lastInput < 100 ? targetVelocity : 0;
     const smoothing = target > velocity ? 0.10 : inside ? 0.28 : 0.14;
     velocity += (target - velocity) * (1 - Math.exp(-dt / smoothing));
 
-    if (!target && velocity < 0.04) {
+    // Drive the same row travel as a pointer gesture. Follow the line's
+    // clock directly so replay, cancellation and completion stay in sync.
+    // A real gesture can overtake the sweep without adding their speeds.
+    const progress = reveal?.effect?.getComputedTiming().progress;
+    if (reveal && (reveal.playState === 'finished' || reveal.playState === 'idle')) reveal = null;
+    const sweep = reveal && progress != null ? 42 * Math.sin(Math.PI * progress) ** 2 : 0;
+    if (!reveal && !target && velocity < 0.04) {
       velocity = 0;
       element.dataset.motion = 'idle';
       return;
     }
-    pendingDistance += velocity * dt;
+    pendingDistance += Math.max(velocity, sweep) * dt;
     sincePaint += dt;
     // Match the ambient sky's 30 fps cadence on phones, including 120 Hz
     // screens. Desktop pointer motion keeps its existing frame cadence.
@@ -157,6 +166,11 @@ export function createTextMotion(
   touchScreen.addEventListener('change', inputChanged);
 
   return {
+    followReveal(animation: Animation) {
+      if (!enabled || reducedMotion.matches || disposed || suspended) return;
+      reveal = animation;
+      start();
+    },
     pause,
     suspend() { suspended = true; pause(); },
     resume() { suspended = false; synchronize(); },

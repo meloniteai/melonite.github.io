@@ -1,4 +1,4 @@
-import './typography.ts';
+import './site-shell.ts';
 import './styles.css';
 import './solver-desktop.css';
 import { bindPlaceholderLinks } from './navigation.ts';

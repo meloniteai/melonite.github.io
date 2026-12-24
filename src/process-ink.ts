@@ -131,43 +131,83 @@ function selectActive() {
   const active = motion.matches && !document.hidden
     ? [...visible].sort((a, b) => distance(a) - distance(b))[0] : null;
   updateGrain(active);
+  updateGlints(active);
   figures.forEach(el => el.classList.toggle('is-active', el === active));
 }
 
-// Reuse the exact curve and one return path. Their scroll reveals stay on
-// the originals, with a separate, short accent passing along the same line.
-for (const selector of ['.ink-curve', '[data-plate="tools"] .matrix-trace']) {
-  const path = document.querySelector<SVGPathElement>(selector);
-  if (!path) continue;
-  const signal = path.cloneNode(false) as SVGPathElement;
-  signal.setAttribute('class', 'signal');
-  signal.setAttribute('stroke', '#397d7c');
-  signal.removeAttribute('style');
-  if (selector === '.ink-curve') {
-    path.after(signal);
-  } else {
-    const track = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    track.classList.add('signal-track');
-    track.append(signal);
-    path.after(track);
+const desktop = matchMedia('(min-width: 850px) and (min-height: 620px)');
+// Move the light source along the actual stroke, including the curved
+// return. A radius smaller than the loop height isolates each pass.
+const routes = Array.from(document.querySelectorAll<SVGPathElement>('[data-plate="tools"] .matrix-trace'), (path, i) => ({
+  path,
+  light: document.getElementById(`glint-${i}`)!,
+  length: path.getTotalLength(),
+  period: 5600 + (i * 2 % 5) * 740,
+  phase: i * .381966,
+}));
+let glintFrame = 0;
+let lastGlint = 0;
+function illuminate(now: number) {
+  glintFrame = requestAnimationFrame(illuminate);
+  if (now - lastGlint < 1000 / 30) return;
+  lastGlint = now;
+  for (const { path, light, length, period, phase } of routes) {
+    const point = path.getPointAtLength(length * ((now / period + phase) % 1));
+    light.setAttribute('cx', String(point.x));
+    light.setAttribute('cy', String(point.y));
+  }
+}
+function updateGlints(active: HTMLElement | undefined | null) {
+  if (desktop.matches && active?.dataset.plate === 'tools') {
+    if (!glintFrame) glintFrame = requestAnimationFrame(illuminate);
+  } else if (glintFrame) {
+    cancelAnimationFrame(glintFrame);
+    glintFrame = 0;
   }
 }
 
-// Independent scale moves the ink by a few pixels within its own plane.
-// The scroll timeline still owns transform and opacity, including in reverse.
-const desktop = matchMedia('(min-width: 850px) and (min-height: 620px)');
-const grain: Animation[] = [];
+// Warp the cached print in narrow vertical strips. The central mass moves
+// most, leaving the edges, labels and scroll-driven transforms in place.
+const prints = new Map<HTMLCanvasElement, HTMLCanvasElement>();
+let frame = 0;
+let lastPaint = 0;
+function ripple(now: number) {
+  frame = requestAnimationFrame(ripple);
+  if (now - lastPaint < 1000 / 30) return;
+  lastPaint = now;
+  for (const [plane, print] of prints) {
+    const ctx = plane.getContext('2d')!;
+    const depth = Number(plane.dataset.depth);
+    const phase = now * .00135 + depth * 2.1;
+    const center = (177 - depth * 47) * 2;
+    ctx.clearRect(0, 0, plane.width, plane.height);
+    for (let x = 0; x < plane.width; x += 4) {
+      const u = (x - 390) / 340;
+      const envelope = Math.max(0, 1 - u * u);
+      const shift = envelope * (19 * Math.sin(phase + 4 * u) + 8 * Math.sin(phase * 1.4 - 7 * u));
+      const stretch = .12 * envelope * Math.cos(phase - 5 * u);
+      ctx.drawImage(print, x, 0, 4, print.height, x, shift - center * stretch, 4, print.height * (1 + stretch));
+    }
+  }
+}
 function updateGrain(active: HTMLElement | undefined | null) {
   const running = desktop.matches && window.scrollY > 1 && active?.dataset.plate === 'files';
-  if (!running) {
-    for (const cycle of grain.splice(0)) cycle.cancel();
-  } else if (!grain.length) {
-    active.querySelectorAll('canvas').forEach((plane, index) => {
-      grain.push(plane.animate([{ scale: '.988 1.015' }, { scale: '1.012 .985' }], {
-        duration: 2450, delay: -1630 * index, direction: 'alternate',
-        easing: 'ease-in-out', iterations: Infinity,
-      }));
-    });
+  if (!running && frame) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const [plane, print] of prints) {
+      const ctx = plane.getContext('2d')!;
+      ctx.clearRect(0, 0, plane.width, plane.height);
+      ctx.drawImage(print, 0, 0);
+    }
+  } else if (running && !frame) {
+    for (const plane of active.querySelectorAll('canvas')) {
+      if (prints.has(plane)) continue;
+      const print = plane.cloneNode(false) as HTMLCanvasElement;
+      print.getContext('2d')!.drawImage(plane, 0, 0);
+      prints.set(plane, print);
+    }
+    frame = requestAnimationFrame(ripple);
   }
 }
 desktop.addEventListener('change', selectActive);

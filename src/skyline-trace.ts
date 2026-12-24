@@ -10,15 +10,19 @@ const roofs = [
   [387, 179], [425, 132], [435, 83], [482, 25],
 ];
 
-export function createRoofTrace(container: HTMLElement, motion: boolean) {
+export function createRoofTrace(container: HTMLElement, motion: boolean, onReveal: (animation: Animation) => void) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('aria-hidden', 'true');
   Object.assign(svg.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
-  svg.innerHTML = `<defs><linearGradient id="roof-fade">
-    <stop stop-color="#397d7c" stop-opacity="0"/>
-    <stop offset=".13" stop-color="#397d7c" stop-opacity=".42"/>
-    <stop offset=".91" stop-color="#397d7c" stop-opacity=".56"/>
-    <stop offset="1" stop-color="#397d7c" stop-opacity="0"/>
+  svg.innerHTML = `<defs><linearGradient id="roof-fade" x1="0" y1="1" x2="1" y2="0">
+    <stop stop-color="var(--trendline-teal, #397d7c)" stop-opacity="0"/>
+    <stop offset=".09" stop-color="var(--trendline-teal, #397d7c)" stop-opacity=".5"/>
+    <stop offset=".58" stop-color="#217775" stop-opacity=".76"/>
+    <stop offset=".63" stop-color="#176968" stop-opacity=".81"/>
+    <stop offset=".68" stop-color="#b6fff3" stop-opacity=".9"/>
+    <stop offset=".84" stop-color="#aaffee" stop-opacity=".9"/>
+    <stop offset=".94" stop-color="#cbfff6" stop-opacity=".78"/>
+    <stop offset="1" stop-color="#cbfff6" stop-opacity="0"/>
   </linearGradient></defs>
   <path fill="none" stroke="url(#roof-fade)" stroke-width="1" stroke-linejoin="round"
         pathLength="1" stroke-dasharray="1 1"/> `;
@@ -33,8 +37,9 @@ export function createRoofTrace(container: HTMLElement, motion: boolean) {
     observer.disconnect();
     path.getAnimations().forEach(animation => animation.cancel());
     if (motion && !reduced.matches) {
-      path.animate([{ strokeDashoffset: '1' }, { strokeDashoffset: '0' }],
+      const reveal = path.animate([{ strokeDashoffset: '1' }, { strokeDashoffset: '0' }],
         { duration: 2550, easing: 'cubic-bezier(.32,.08,.27,1)' });
+      onReveal(reveal);
     }
     path.style.strokeDashoffset = '0';
   }

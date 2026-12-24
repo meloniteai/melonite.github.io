@@ -24,7 +24,7 @@ export async function generateResources(root: string, base: string, articles: Ar
     ${renderPageMetadata(resources, base)}
     <title>${escapeHtml(title)} — ${escapeHtml(site.name)}</title>
     <link rel="stylesheet" href="/src/styles.css" />
-    <script type="module" src="/src/typography.ts"></script>
+    <script type="module" src="/src/site-shell.ts"></script>
   </head>
   <body>
     <div class="site-shell article-shell">

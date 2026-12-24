@@ -1,4 +1,4 @@
-import './typography.ts';
+import './site-shell.ts';
 import './styles.css';
 import { sendInquiry } from './partner-form.ts';
 import type { Inquiry } from './partner-form.ts';

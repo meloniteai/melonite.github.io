@@ -4,7 +4,7 @@ import { createTextMotion } from '../src/text-motion.ts';
 
 // A deterministic event/RAF harness tests motion lifecycle without a GPU.
 // Shader output and real pointer input are checked in the local browser.
-function setup(t, { reduced = false, enabled = true, pageInput = false, touch = false, visible = true } = {}) {
+function setup(t, { reduced = false, enabled = true, pageInput = false, touch = false, visible = true, autoplayTouch = true } = {}) {
   let now = 0;
   let nextFrame = 1;
   const scheduled = new Map();
@@ -42,7 +42,7 @@ function setup(t, { reduced = false, enabled = true, pageInput = false, touch = 
   let travel = 0;
   const paints = [];
   const inputTarget = pageInput ? document : element;
-  const controller = createTextMotion(element, (delta) => { travel += delta; paints.push(delta); }, { enabled, inputTarget });
+  const controller = createTextMotion(element, (delta) => { travel += delta; paints.push(delta); }, { enabled, inputTarget, autoplayTouch });
   intersection([{ isIntersecting: visible }]);
   t.after(() => {
     controller.dispose();
@@ -285,5 +285,41 @@ test('static artwork stays still on touch screens', (t) => {
   h.window.dispatchEvent(new Event('focus'));
   h.step(1000);
   assert.equal(h.travel, 0);
+  assert.equal(h.pending, 0);
+});
+
+for (const touch of [false, true]) {
+  test(`roof reveal moves text once per replay and settles on ${touch ? 'touch' : 'desktop'}`, t => {
+    const h = setup(t, { touch, autoplayTouch: false });
+    const line = { playState: 'running', effect: { getComputedTiming: () => ({ progress: .5 }) } };
+    for (let replay = 0; replay < 2; replay++) {
+      const before = h.travel;
+      h.controller.followReveal(line);
+      h.step(40);
+      assert.ok(h.travel > before);
+      line.playState = 'finished';
+      h.step();
+      assert.equal(h.pending, 0);
+      line.playState = 'running';
+    }
+    if (!touch) {
+      h.gesture();
+      assert.equal(h.element.dataset.motion, 'running');
+    }
+  });
+}
+
+test('a reveal cannot override reduced motion or keep rendering after cancellation', t => {
+  const h = setup(t, { reduced: true });
+  const line = { playState: 'running', effect: { getComputedTiming: () => ({ progress: .4 }) } };
+  h.controller.followReveal(line);
+  assert.equal(h.pending, 0);
+  h.media.matches = false;
+  h.media.dispatchEvent(new Event('change'));
+  h.controller.followReveal(line);
+  h.step();
+  assert.ok(h.travel > 0);
+  line.playState = 'idle';
+  h.step();
   assert.equal(h.pending, 0);
 });

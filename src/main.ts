@@ -1,4 +1,4 @@
-import './typography.ts';
+import './site-shell.ts';
 import '@fontsource/cormorant-garamond/latin-700.css';
 import './styles.css';
 import { createSkyline } from './skyline.ts';

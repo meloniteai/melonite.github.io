@@ -16,6 +16,9 @@ export function renderSkyline(showCredit = false, description = skylineDescripti
 
 export function mountLanding(root: HTMLElement): () => void {
   const { headline, introduction } = siteContent;
+  const description = skylineDescription
+    .replace('blends from blue through turquoise to a warm sunset', 'blends from azure to icy blue with soft white wisps')
+    .replace('scrolls automatically on touch screens and follows cursor movement on desktop', 'moves during the roofline reveal and follows cursor movement');
   root.innerHTML = `
     <div class="site-shell site-shell--landing">
       ${renderHeader(import.meta.env.BASE_URL, logoUrl)}
@@ -25,16 +28,18 @@ export function mountLanding(root: HTMLElement): () => void {
             <h1 class="hero-title">${escapeHtml(headline)}</h1>
             <p class="introduction">${escapeHtml(introduction)}</p>
           </div>
-          ${renderSkyline(true, skylineDescription.replace('blends from blue through turquoise to a warm sunset', 'blends from azure to icy blue with soft white wisps'))}
+          ${renderSkyline(true, description)}
         </div>
         <section class="research-spotlight" aria-labelledby="research-title">
-          <div class="resource-art" aria-hidden="true">${workbook()}</div>
-          <div>
-            <!-- The undated article first shipped in the Nov 15, 2026 publication commit. -->
-            <time datetime="2026-11-15">Nov 15, 2026</time>
-            <h2 id="research-title"><a href="${import.meta.env.BASE_URL}posts/blue-cell-bench/">Blue Cell Bench</a></h2>
-            <p>How well can AI underwrite commercial real estate?</p>
-          </div>
+          <a href="${import.meta.env.BASE_URL}posts/blue-cell-bench/" aria-labelledby="research-title">
+            <div class="resource-art" aria-hidden="true">${workbook()}</div>
+            <div>
+              <!-- The undated article first shipped in the Nov 15, 2026 publication commit. -->
+              <time datetime="2026-11-15">Nov 15, 2026</time>
+              <h2 id="research-title">Blue Cell Bench</h2>
+              <p>How well can AI underwrite commercial real estate?</p>
+            </div>
+          </a>
         </section>
       </main>
       ${renderFooter()}

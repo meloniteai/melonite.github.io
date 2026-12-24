@@ -47,11 +47,20 @@ function taskArchive() {
 
 // Parallel paths converge at a common register and return along the outer arc.
 function feedbackLoop() {
-  const routes = series(15, i => {
+  // Each stroke samples the original ink plus one feathered spot.
+  // The paint tile spans the full loop, including its negative y range.
+  const count = 15;
+  const paints = series(count, i => `
+    <radialGradient id="glint-${i}" href="#loop-light" gradientUnits="userSpaceOnUse" r="55" cx="-100" cy="-100"/>
+    <pattern id="route-${i}" patternUnits="userSpaceOnUse" viewBox="0 -32 400 200" x="0" y="-32" width="400" height="200">
+      <rect y="-32" width="400" height="200" fill="url(#loop-ink)"/>
+      <rect y="-32" width="400" height="200" fill="url(#glint-${i})"/>
+    </pattern>`);
+  const routes = series(count, i => {
     const offset = (i-7)*3.6;
     const y = 124 + offset;
     const radius = 62 + offset;
-    return `<path class="matrix-trace" pathLength="1" style="--start:${29+i*.68}%"
+    return `<path class="matrix-trace" pathLength="1" style="--start:${29+i*.68}%;--glint:url(#route-${i})"
       d="M107 ${y} C150 ${y} 159 ${124-offset*.3} 200 ${124-offset*.3}
          S252 ${y} 293 ${y} a${radius} ${radius} 0 0 0 0 ${-2*radius}
          H107 a${radius} ${radius} 0 0 0 0 ${2*radius}Z"
@@ -68,6 +77,15 @@ function feedbackLoop() {
   });
   return `${wash('loop-ink', 'x1="54" y1="123" x2="324" y2="0"',
     ['#619be0', '#599cd6', '#51b7b5', '#6dbcc2', '#638ed0'])}
+    <defs>
+      <radialGradient id="loop-light">
+        <stop stop-color="#dbfffa"/>
+        <stop offset=".4" stop-color="#affbf0" stop-opacity=".72"/>
+        <stop offset=".75" stop-color="#89ece6" stop-opacity=".16"/>
+        <stop offset="1" stop-color="#89ece6" stop-opacity="0"/>
+      </radialGradient>
+      ${paints}
+    </defs>
     <g transform="translate(0 65)">
     ${routes}
     <g stroke="none" fill="url(#loop-ink)" opacity=".75" class="matrix-nodes" style="--start:36%">
@@ -87,13 +105,21 @@ function evaluationField() {
     const cells = Array.from({length: 10}, (_, row) => {
       const shade = [0, .12, .28, .48, .68, .38, .16, 0][(col + row * 3 + Math.floor(col/4)) % 8];
       if (!shade) return '';
+      // Broad overlapping washes vary the pigment without moving any tile.
+      const washAt = (x: number, y: number, w: number, h: number) =>
+        Math.exp(-(((col - x) / w) ** 2 + ((row - y) / h) ** 2));
+      const density = .72 + .69 * washAt(2, 2.7, 3.1, 2.2)
+        + .84 * washAt(10.7, 6.4, 3.7, 2.5) + .45 * washAt(13, .3, 2.5, 2)
+        - .28 * washAt(6, 1, 3, 3);
+      const opacity = Math.min(.91, shade * density).toFixed(3);
       const bounds = `x="${25+col*22}" y="${21+row*22}" width="20" height="20"`;
-      const tile = `<rect ${bounds} opacity="${shade}"/>`;
+      const tile = `<rect ${bounds} opacity="${opacity}"/>`;
       if (row !== turnRow) return tile;
       const delay = (col * 7 % 16) * .7 + (col % 3) * .09;
-      return `<g class="turn-tile" style="--delay:${delay.toFixed(2)}s">${tile}
-        <rect ${bounds} class="tile-sheen" fill="url(#tile-gloss)" opacity="0"/>
-      </g>`;
+      return `<g class="turn-tile" style="--delay:${delay.toFixed(2)}s">${tile}</g>
+        <svg ${bounds} overflow="hidden" style="--delay:${delay.toFixed(2)}s">
+          <rect y="-10" width="20" height="40" class="tile-sheen" fill="url(#tile-gloss)" opacity="0"/>
+        </svg>`;
     }).join('');
     return `<g class="matrix-column" style="--start:${30+col*.75}%">${cells}</g>`;
   }).join('');
@@ -103,13 +129,16 @@ function evaluationField() {
     [[101,229],[145,185],[189,185],[233,141],[299,141],[343,97],[343,31]],
   ].map((points,i) => `<g style="--start:${34+i*3}%">
     <polyline class="matrix-trace" points="${points.join(' ')}" pathLength="1" stroke="#5285c6" stroke-width="1.1" stroke-opacity=".62"/>
-    <g class="matrix-nodes" fill="#548ad0">${points.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3.1"/>`).join('')}</g>
+    <g class="matrix-nodes" fill="#548ad0">${points.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.95"/>`).join('')}</g>
   </g>`).join('');
   return `${wash('matrix-ink', 'x1="64" y1="36" x2="332" y2="218"',
-    ['#78a5dc', '#89cdca', '#96bff5', '#96bff5', '#71c3c0'])}
-    <defs><linearGradient id="tile-gloss" x2="100%" y2="80%">
-      <stop stop-color="#509ad0"/><stop offset=".44" stop-color="#54c2bd"/>
-      <stop offset=".63" stop-color="#b2eeea"/><stop offset="1" stop-color="#479ec4"/>
+    ['#578ecb', '#6cbebc', '#91bbec', '#508acb', '#56b6b3'])}
+    <defs><linearGradient id="tile-gloss" gradientUnits="userSpaceOnUse" x1="7" y1="7" x2="13" y2="13">
+      <stop stop-color="#efffff" stop-opacity="0"/>
+      <stop offset=".32" stop-color="#f6ffff" stop-opacity=".35"/>
+      <stop offset=".5" stop-color="#fff"/>
+      <stop offset=".68" stop-color="#f6ffff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#efffff" stop-opacity="0"/>
     </linearGradient></defs>
     <path d="${grid}" stroke="#b4cce8" stroke-width=".65"/>
     <g fill="url(#matrix-ink)" stroke="none">${tiles}</g>
@@ -125,7 +154,7 @@ const plates = {
     art: `<path d="M207 82V177" stroke-dasharray="2 4"/>
       ${[83,130,177].map((y,i) => `<path data-depth="${2-i}" d="M36 ${y+15}l192-76 126 46-192 76Z" stroke="#4377b8" stroke-opacity=".68" stroke-linecap="round" stroke-dasharray=".35 3.1"/>`).join('')}
       ${callout(2,'M90 84H34V51',label(12,43,'Judgment','start'))}
-      ${callout(1,'M285 95h74v-8',label(387,79,'Analysis','end'))}
+      ${callout(1,'M285 121h74v-8',label(387,105,'Analysis','end'))}
       ${callout(0,'M256 181h98v26',label(388,224,'Deal files','end'))}`,
   },
   comparisons: {
@@ -138,7 +167,11 @@ const plates = {
   },
   curve: {
     description: 'Schematic learning curve showing how held-out performance may rise during training. No measured results are shown.',
-    art: `<path class="ink-curve" pathLength="1" d="M38 198C102 113 119 138 175 98S257 65 363 50" stroke="#537fc6" stroke-width="1.25" stroke-opacity=".62"/>`,
+    art: `<g class="curve-axes" stroke="#537fc6" stroke-opacity=".62" stroke-width=".8">
+        <path pathLength="1" d="M38 218H376"/>
+        <path pathLength="1" d="M38 218V27"/>
+      </g>
+      <path class="ink-curve" pathLength="1" d="M38 198C102 113 119 138 175 98S257 65 363 50" stroke="#537fc6" stroke-width="1.25" stroke-opacity=".62"/>`,
   },
   tools: {
     description: 'Signals pass through successive workflow stages and loop back as feedback for refinement.',

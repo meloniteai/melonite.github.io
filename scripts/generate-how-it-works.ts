@@ -31,7 +31,7 @@ export async function generateHowItWorks(root: string, base: string): Promise<vo
     ${renderPageMetadata(howItWorks, base)}
     <title>${escapeHtml(title)} — ${escapeHtml(site.name)}</title>
     <link rel="stylesheet" href="/src/styles.css" />
-    <script type="module" src="/src/typography.ts"></script>
+    <script type="module" src="/src/site-shell.ts"></script>
     <script type="module" src="/src/process-ink.ts"></script>
   </head>
   <body>
