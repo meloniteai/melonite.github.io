@@ -1,3 +1,4 @@
+import { createRoofTrace } from './skyline-trace.ts';
 import * as THREE from 'three';
 import vertexShader from './shaders/facade.vert.glsl?raw';
 import fragmentShader from './shaders/facade.frag.glsl?raw';
@@ -45,6 +46,7 @@ export interface SkylineOptions {
   motion?: boolean;
   motionTarget?: HTMLElement | Document;
   extendLeft?: boolean;
+  blueStudy?: boolean;
 }
 
 export interface Skyline {
@@ -82,6 +84,41 @@ const BUILDINGS: readonly Building[] = [
     ink: [0, 1.25], fade: [0.58, 1.0], power: 1.25, seed: 21 },
   { name: 'Low east block', anchor: [1120, 869], left: 930, right: 0, height: 520,
     ink: [1.22, 0], fade: [0.06, 0.78], power: 1.4, seed: 31 },
+];
+
+// The wider home camera opens to the west, stepping down toward the copy.
+const STREET: readonly Building[] = [
+  // Behind the landmark and both flanking roofs, only the narrow corner shows.
+  { name: 'Courtyard corner', anchor: [379, 1090], left: 118, right: 106, height: 560,
+    ink: [1.03, 0.78], fade: [0.16, 0.96], power: 1.3, seed: 101, distance: 0.65, layer: 0.75 },
+  { name: 'West loft', anchor: [202, 674], left: 175, right: 163, height: 910,
+    ink: [0.89, 1.08], fade: [0.17, 0.94], power: 1.3, seed: 83, layer: 4 },
+  { name: 'West row', anchor: [-49, 914], left: 160, right: 174, height: 620,
+    ink: [0.92, 0.74], fade: [0.12, 0.96], power: 1.25, seed: 89, layer: 6 },
+  { name: 'West warehouse', anchor: [-251, 1095], left: 210, right: 205, height: 440,
+    ink: [0.91, 0.77], fade: [0.05, 0.91], power: 1.3, seed: 97, layer: 7 },
+];
+
+// The westward camera reveals progressively lower, overlapping street corners.
+const LOW_ROW: readonly Building[] = [
+  // A set-back mechanical penthouse above the broad, shallow loft.
+  { name: 'Lift housing', anchor: [-538, 1012], left: 131, right: 147, height: 665,
+    ink: [.74, .96], fade: [.1, .96], power: 1.4, seed: 109, distance: .52, layer: 4.1 },
+  { name: 'Printing loft', anchor: [-477, 1142], left: 264, right: 114, height: 430,
+    ink: [.87, .52], fade: [.04, .94], power: 1.3, seed: 113, distance: .18, layer: 6.6 },
+  { name: 'Street podium', anchor: [-425, 1262], left: 294, right: 172, height: 245,
+    ink: [.46, .73], fade: [.08, .82], power: 1.5, seed: 151, layer: 9.1 },
+  // A narrow recessed pair breaks the long cornice behind the street.
+  { name: 'Canal exchange', anchor: [-825, 1084], left: 162, right: 187, height: 655,
+    ink: [.75, .88], fade: [.04, .91], power: 1.4, seed: 127, distance: .68, layer: 4.4 },
+  { name: 'Exchange annex', anchor: [-764, 1213], left: 102, right: 144, height: 438,
+    ink: [.66, .49], fade: [.02, .89], power: 1.3, seed: 131, distance: .36, layer: 5.3 },
+  { name: 'Corner shop', anchor: [-899, 1277], left: 94, right: 256, height: 264,
+    ink: [.74, .56], fade: [.02, .87], power: 1.2, seed: 137, layer: 8.3 },
+  { name: 'Pier shed', anchor: [-1014, 1244], left: 258, right: 148, height: 274,
+    ink: [.61, .89], fade: [.08, .85], power: 1.3, seed: 143, distance: .18, layer: 6.1 },
+  { name: 'Freight office', anchor: [-1205, 1292], left: 174, right: 149, height: 205,
+    ink: [.72, .47], fade: [.02, .92], power: 1.25, seed: 149, layer: 8.6 },
 ];
 
 // Projected anchors compose the descending roofline; distance foreshortens
@@ -213,7 +250,7 @@ function landmarkGeometry(width: number, height: number, left: boolean, profile:
  * Mount the artwork in any sized element. Cursor movement gives the text rows
  * momentum on desktop; touch screens scroll automatically. Geometry stays fixed.
  */
-export function createSkyline(container: HTMLElement, { onError = () => {}, motion = true, motionTarget, extendLeft = false }: SkylineOptions = {}): Skyline {
+export function createSkyline(container: HTMLElement, { onError = () => {}, motion = true, motionTarget, extendLeft = false, blueStudy = false }: SkylineOptions = {}): Skyline {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
   renderer.setClearColor(0xffffff, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -222,6 +259,7 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
   Object.assign(renderer.domElement.style, { display: 'block', width: '100%', height: '100%' });
   container.appendChild(renderer.domElement);
 
+  const trace = blueStudy ? createRoofTrace(container, motion) : undefined;
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(0, POSTER_WIDTH, POSTER_HEIGHT, 0, 0.1, 100);
   camera.position.z = 10;
@@ -233,6 +271,8 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
     uSkyResolution: { value: new THREE.Vector2(1, 1) },
     uSkyViewport: { value: new THREE.Vector2(1, 1) },
     uSkyStrength: { value: 0.42 },
+    uBlueStudy: { value: blueStudy },
+    uCopyBounds: { value: new THREE.Vector3() },
     uSkyExpanded: { value: 0 },
     uSkyTime: { value: 0 },
   };
@@ -252,6 +292,7 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
   let resources: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [];
   let compositionHeight = 0;
   let compositionExtended = false;
+  let wrapCopy = false;
   let lastWidth = 0;
   let lastHeight = 0;
   let frameCount = 0;
@@ -282,6 +323,16 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
     });
     if (extended) {
       buildings.push(...WEST_BUILDINGS.map((building) => ({
+        building, layer: building.layer ?? 0, clip: false, clipMinX: 0,
+      })));
+    }
+    if (blueStudy) {
+      // The recessed wall is the tower's return and has no corner on its own.
+      for (const name of ['West foreground tower', 'Recessed west wall']) {
+        const index = buildings.findIndex(({ building }) => building.name === name);
+        if (index >= 0) buildings.splice(index, 1);
+      }
+      buildings.push(...(wrapCopy ? [...STREET, ...LOW_ROW] : STREET).map(building => ({
         building, layer: building.layer ?? 0, clip: false, clipMinX: 0,
       })));
     }
@@ -368,10 +419,24 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
     const width = container.clientWidth;
     const height = container.clientHeight;
     if (!width || !height) return;
-    if (width === lastWidth && height === lastHeight) return;
-    lastWidth = width;
-    lastHeight = height;
-    skyUniforms.uSkyViewport.value.set(width, height);
+    const copy = blueStudy && container.closest('.landing-hero')?.firstElementChild;
+    const wrap = !!copy && width / height > 2;
+    let subtitleRight = 0;
+    if (wrap && copy) {
+      const box = container.getBoundingClientRect();
+      const range = document.createRange();
+      const lines = [...copy.children].flatMap(element => {
+        range.selectNodeContents(element);
+        return [...range.getClientRects()];
+      });
+      subtitleRight = (lines.at(-1)?.right ?? box.left) - box.left + 5;
+      const textRight = Math.max(...lines.map(rect => rect.right), box.left + box.width * .37);
+      const bounds = copy.getBoundingClientRect();
+      skyUniforms.uCopyBounds.value.set((textRight - box.left + 8) / width,
+        (bounds.top - box.top - 6) / height, (bounds.bottom - box.top + 6) / height);
+    } else {
+      skyUniforms.uCopyBounds.value.set(0, 0, 0);
+    }
     // Recompose the architecture to fill the actual slot. Retypeset walls at
     // the new height, keeping glyph proportions and line spacing intact.
     // This avoids cropping the skyline or shrinking a portrait into a rectangle.
@@ -379,11 +444,19 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
     const columnGap = parseFloat(getComputedStyle(container).getPropertyValue('--column-gap')) || 0;
     // The original right-hand slot used 80% of a 62% grid column. Keep its
     // physical size, expanding the camera leftwards instead of shrinking it.
-    const primaryWidth = extended ? (width - columnGap) * 0.62 * 0.8 : width;
+    const primaryWidth = blueStudy ? height * 1.03 : extended ? (width - columnGap) * 0.62 * 0.8 : width;
     const viewWidth = POSTER_WIDTH * width / primaryWidth;
     const viewHeight = POSTER_WIDTH * height / primaryWidth;
     const posterHeight = extended ? POSTER_WIDTH / 1.5 : viewHeight;
-    if (Math.abs(posterHeight - compositionHeight) > 0.25 || extended !== compositionExtended) {
+    const bounds = skyUniforms.uCopyBounds.value;
+    trace?.resize(POSTER_WIDTH - viewWidth, primaryWidth / POSTER_WIDTH,
+      posterHeight / POSTER_HEIGHT, subtitleRight, bounds.z * height);
+    if (width === lastWidth && height === lastHeight) { render(); return; }
+    lastWidth = width;
+    lastHeight = height;
+    skyUniforms.uSkyViewport.value.set(width, height);
+    if (Math.abs(posterHeight - compositionHeight) > 0.25 || extended !== compositionExtended || wrap !== wrapCopy) {
+      wrapCopy = wrap;
       buildComposition(posterHeight, extended);
     }
     camera.left = POSTER_WIDTH - viewWidth;
@@ -408,6 +481,8 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
   renderer.domElement.addEventListener('webglcontextlost', contextLost);
   const observer = new ResizeObserver(resize);
   observer.observe(container);
+  const heroCopy = container.closest('.landing-hero')?.firstElementChild;
+  if (heroCopy) observer.observe(heroCopy);
   resize();
   const textMotion = createTextMotion(container, (distance) => {
     scrollUniform.value += distance;
@@ -446,6 +521,7 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
     dispose() {
       if (disposed) return;
       disposed = true;
+      trace?.dispose();
       textMotion.dispose();
       skyMotion.dispose();
       cancelAnimationFrame(pendingRender);

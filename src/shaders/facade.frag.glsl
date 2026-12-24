@@ -49,5 +49,19 @@ void main() {
   // Bring the ink back sooner than the sky pigment, keeping the feather subtle.
   float topFade = pow(skylineTopFade(1.0 - gl_FragCoord.y / uSkyResolution.y), 0.70);
   float ink = clamp(glyph * uInk * haze * lineInk * edge * streetHaze, 0.0, 1.0) * topFade;
-  gl_FragColor = vec4(sunsetPaper(0.10) * (1.0 - ink), 1.0);
+  if (uBlueStudy) {
+    float x = gl_FragCoord.x / uSkyResolution.x;
+    float sides = smoothstep(0.01, 0.46, x) * smoothstep(0.0, 0.08, 1.0 - x);
+    if (uCopyBounds.x > 0.0) {
+      // Let the light sky approach the words before any printed wall does.
+      vec2 uv = gl_FragCoord.xy / uSkyResolution;
+      float clearance = length(max(vec2((x - uCopyBounds.x) * uSkyViewport.x,
+        (1.0 - uv.y - uCopyBounds.z) * uSkyViewport.y), 0.0));
+      sides = smoothstep(0.0, 23.0, clearance) * wrapCoverage(uv) *
+        smoothstep(0.0, .08, 1.0 - studyX(x)) * mix(.72, 1.0, smoothstep(.14, .66, x));
+    }
+    gl_FragColor = vec4(vec3(1.0 - ink * sides), 1.0);
+  } else {
+    gl_FragColor = vec4(sunsetPaper(0.10) * (1.0 - ink), 1.0);
+  }
 }

@@ -1,7 +1,9 @@
+import { resources } from './scripts/generate-resources.ts';
 import { defineConfig } from 'vite';
 import type { ViteDevServer } from 'vite';
 import { join, resolve, sep } from 'node:path';
 import { normalizeBase, projectRoot } from './scripts/generate-posts.ts';
+import { howItWorks } from './scripts/generate-how-it-works.ts';
 import { partnerPaths } from './scripts/generate-partners.ts';
 import { generateSiteContent } from './scripts/generate-content.ts';
 import { homeMetadata, renderPageMetadata } from './scripts/page-metadata.ts';
@@ -16,6 +18,8 @@ export default defineConfig(async () => {
         input: [
           join(projectRoot, 'index.html'),
           ...articles.map((article) => join(projectRoot, article.path, 'index.html')),
+          join(projectRoot, resources.path, 'index.html'),
+          join(projectRoot, howItWorks.path, 'index.html'),
           ...partnerPaths.map((path) => join(projectRoot, path, 'index.html')),
         ],
       },

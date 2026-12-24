@@ -1,8 +1,10 @@
+import { resources } from './generate-resources.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { normalizeBase, projectRoot, parseArticle } from './generate-posts.ts';
+import { howItWorks } from './generate-how-it-works.ts';
 import { partnerPaths, partnerEndpoint } from './generate-partners.ts';
 import { site } from '../src/site.ts';
 
@@ -12,7 +14,14 @@ const files = await readdir(join(projectRoot, 'content/posts'));
 const favicon = await readFile(join(output, 'favicon.svg'), 'utf8');
 assert(favicon.includes('fill="#000000"') && favicon.includes('fill="white"'), 'Expected the black Melonite mark.');
 const iconRevision = createHash('sha256').update(favicon).digest('hex').slice(0, 12);
-const pages = ['index.html', ...partnerPaths.map((path) => path + 'index.html')];
+const processPage = howItWorks.path + 'index.html';
+const processHtml = await readFile(join(output, processPage), 'utf8');
+assert.equal(processHtml.match(/<li>/g)?.length, 5, 'Expected five process steps.');
+assert.equal(processHtml.match(/<div class="process-figure"[^>]*role="img" aria-label="[^"]+"/g)?.length, 5, 'Expected five labeled process figures.');
+assert(processHtml.includes(`href="${base}partners/"`, processHtml.indexOf('<main')), 'Expected Partner With Us CTA.');
+const resourcePage = resources.path + 'index.html';
+const resourceHtml = await readFile(join(output, resourcePage), 'utf8');
+const pages = [resourcePage, 'index.html', processPage, ...partnerPaths.map((path) => path + 'index.html')];
 const partners = await readFile(join(output, 'partners/index.html'), 'utf8');
 assert(partners.includes(`data-endpoint="${partnerEndpoint()}"`), 'Partners form must use the configured Worker endpoint.');
 assert(!partners.includes('formsubmit.co'), 'Partners must not use the retired form provider.');
@@ -28,6 +37,7 @@ for (const file of files.filter((name) => name.endsWith('.md'))) {
   assert.equal(text(body), text(article.html), `${page}: Markdown body must be in the built HTML.`);
   assert(html.includes('<article '), `${page}: missing article markup.`);
   assert(html.includes(`href="${base}"`), `${page}: home link must respect BASE_PATH.`);
+  assert(resourceHtml.includes(`href="${base}${article.path}"`), 'Resources must link to ' + article.path);
   pages.push(page);
 }
 
@@ -43,6 +53,8 @@ for (const page of pages) {
   const html = await readFile(join(output, page), 'utf8');
   assert(!/<script[^>]+src="[^"]*\/src\//.test(html), `${page}: source-module URL remains in production.`);
   for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) await checkUrl(match[1], page);
+  if (page !== 'index.html') assert(html.includes(`href="${base}${howItWorks.path}"`), `${page}: missing How It Works link.`);
+  if (page !== 'index.html') assert(html.includes(`href="${base}${resources.path}"`), `${page}: missing Resources link.`);
   // Link-preview crawlers must get complete metadata from the initial HTML.
   const meta = (name: string) => {
     const tags = [...html.matchAll(/<meta\s[^>]*>/g)].map(match => match[0])

@@ -5,8 +5,8 @@ import { escapeHtml, renderHeader, renderFooter } from '../src/site-layout.ts';
 import { renderPageMetadata } from './page-metadata.ts';
 import type { PageMetadata } from './page-metadata.ts';
 
-const headline = 'We provide services to organizations looking to expand and refine their use of AI.';
-const description = 'We specialize in data research, evaluations, and model post-training.';
+const headline = "Your competitive edge shouldn't come from an AI model your competitors can buy.";
+const description = 'We work with financial firms to develop proprietary AI models that learn from their own data, investment philosophy and accumulated expertise.';
 export const partnerPaths = ['partners/', 'partners/thank-you/'] as const;
 
 export function partnerMetadata(thankYou = false): PageMetadata {

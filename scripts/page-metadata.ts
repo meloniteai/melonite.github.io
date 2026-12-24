@@ -10,7 +10,7 @@ export interface PageMetadata {
 }
 
 export const homeMetadata: PageMetadata = {
-  title: site.name, description: site.introduction, path: '',
+  title: 'Melonite | Sovereign AI for finance', description: site.description, path: '',
 };
 
 export function socialImagePath(path: string): string {
@@ -24,6 +24,7 @@ export function renderPageMetadata(page: PageMetadata, base: string): string {
   const meta = (attribute: 'name' | 'property', key: string, value: string) =>
     `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
   return [
+    ...(!page.path ? [`<title>${escapeHtml(page.title)}</title>`] : []),
     meta('name', 'description', page.description),
     `<link rel="canonical" href="${escapeHtml(absolute(page.path))}" />`,
     `<link rel="icon" href="${base}favicon.ico?v=${iconRevision}" sizes="16x16 32x32 48x48" />`,

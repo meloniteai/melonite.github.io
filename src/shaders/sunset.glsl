@@ -1,8 +1,43 @@
 uniform vec2 uSkyResolution;
 uniform vec2 uSkyViewport;
 uniform float uSkyStrength;
+uniform bool uBlueStudy;
 uniform float uSkyExpanded;
 uniform float uSkyTime;
+uniform vec3 uCopyBounds;
+
+// Keep the original right-hand field fixed in height-relative coordinates.
+float studyX(float x) {
+  return uCopyBounds.x > 0.0 ? 1.0 - (1.0 - x) * uSkyViewport.x / (1.55 * uSkyViewport.y) : x;
+}
+
+// Open a small curved shoulder above the title and a longer wedge below.
+float wrapCoverage(vec2 uv) {
+  float down = 1.0 - uv.y;
+  float x = uv.x;
+  // A soft elliptical falloff follows the actual copy dimensions. The
+  // lower arc stretches farther west, while the upper edge rolls away.
+  float mid = (uCopyBounds.y + uCopyBounds.z) * .5;
+  float halfHeight = (uCopyBounds.z - uCopyBounds.y) * .5;
+  float side = (x - uCopyBounds.x) / .155;
+  float vertical = (abs(down - mid) - halfHeight) / .205;
+  float radius = length(max(vec2(side, vertical), 0.0))
+    + min(max(side, vertical), 0.0);
+  float halo = smoothstep(-.58, .86, radius);
+  float upper = smoothstep(.28, .51, x + .28 * down);
+  float west = mix(.91, uCopyBounds.z - .06, pow(min(x / .44, 1.0), 1.42));
+  float lower = smoothstep(west - .05, west + .105, down);
+  float sweep = mix(upper, 1.0, lower);
+  return halo * sweep * smoothstep(.005, .16, x);
+}
+
+// PCG permutation of an integer pixel index avoids directional sine bands.
+float filmGrain(uvec2 pixel) {
+  uint index = pixel.x + pixel.y * uint(uSkyResolution.x);
+  uint state = index * 747796405u + 2891336453u;
+  uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+  return float((word >> 22u) ^ word) / 4294967296.0 - 0.5;
+}
 
 float skyGrainHash(vec2 cell) {
   return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
@@ -25,6 +60,50 @@ float skylineTopFade(float down) {
   return pow(smoothstep(0.0, 0.30, down), 0.85);
 }
 
+// Previous palette retained for the local comparison.
+vec3 eveningSky(vec2 p) {
+  // Sampled from the reference in sRGB. Lift the horizon on the right
+  // so the darker tones remain visible above the high roofs.
+  float across = smoothstep(0.04, 0.95, p.x);
+  float depth = p.y / mix(0.86, 0.39, across);
+  vec3 high = mix(vec3(211.,222.,220.), vec3(190.,221.,232.), across);
+  vec3 mid = mix(vec3(239.,224.,208.), vec3(156.,186.,207.), across);
+  vec3 low = mix(vec3(248.,215.,178.), vec3(133.,124.,140.), across);
+  vec3 field = mix(high, mid, smoothstep(0.12, 0.66, depth));
+  field = mix(field, low, smoothstep(0.51, 0.94, depth));
+  return field;
+}
+
+float mist(vec2 point, vec2 center, vec2 spread, float slope) {
+  vec2 delta = point - center;
+  delta.y -= slope * delta.x;
+  delta /= spread;
+  return exp(-dot(delta, delta));
+}
+
+// Daylight sampled in sRGB. Static, overlapping falloffs soften the haze
+// without introducing contours, moving noise or repeated cloud shapes.
+vec3 daytimeSky(vec2 p) {
+  vec3 air = mix(vec3(157., 207., 211.), vec3(233., 248., 246.),
+                 smoothstep(.1, .92, p.y));
+  air += vec3(-3., 4., 0.) * smoothstep(.04, .4, p.y) * (1. - smoothstep(.4, .8, p.y));
+  air = mix(air, vec3(225., 240., 242.), .24 * (1. - smoothstep(.135, .345, p.y)));
+  float haze = .27 * mist(p, vec2(.27, .133), vec2(.072, .047), -.36)
+             + .18 * mist(p, vec2(.332, .101), vec2(.056, .065), .17)
+             + .39 * mist(p, vec2(.054, .263), vec2(.115, .069), .22)
+             + .22 * mist(p, vec2(.155, .306), vec2(.08, .045), -.12)
+             + .33 * mist(p, vec2(.46, .247), vec2(.086, .059), .24)
+             + .22 * mist(p, vec2(.548, .284), vec2(.072, .045), -.32)
+             + .14 * mist(p, vec2(.419, .195), vec2(.053, .052), -.4)
+             + .28 * mist(p, vec2(.286, .47), vec2(.083, .086), -.3)
+             + .19 * mist(p, vec2(.226, .422), vec2(.096, .043), .39)
+             + .17 * mist(p, vec2(.813, .164), vec2(.097, .053), -.18)
+             + .34 * mist(p, vec2(.855, .182), vec2(.065, .052), -.32)
+             + .19 * mist(p, vec2(.915, .158), vec2(.049, .035), .16)
+             + .12 * mist(p, vec2(.871, .215), vec2(.082, .027), -.08);
+  return mix(air, vec3(249., 253., 255.), haze);
+}
+
 // Sky samples from assets/inspo/97e829ce06133233f550935cd7b4652e.jpg.
 // Warm accents are sampled from assets/inspo/sunset-warm-detail.png. The blue
 // sky transitions through turquoise, cream and gold into a muted coral horizon.
@@ -32,6 +111,25 @@ float skylineTopFade(float down) {
 vec3 sunsetPaper(float surfaceStrength) {
   vec2 uv = clamp(gl_FragCoord.xy / uSkyResolution, 0.0, 1.0);
   float down = 1.0 - uv.y;
+  if (uBlueStudy) {
+    vec2 skyPoint = vec2(studyX(uv.x), down);
+    vec3 field = daytimeSky(skyPoint);
+    float grain = filmGrain(uvec2(gl_FragCoord.xy));
+    // A soft window reflection over the existing sea-glass sky.
+    float sheen = mist(skyPoint, vec2(.41, .25), vec2(.41, .135), -.31);
+    float offset = skyPoint.x - .59 + .69 * down - .18 * down * down;
+    float width = mix(.12, .053, smoothstep(-.09, .05, offset));
+    float reflection = exp(-pow(abs(offset) / width, 2.0))
+                     * exp(-pow(abs(down - .28) / .34, 2.0));
+    vec3 base = field + 17.0 * sheen;
+    vec3 color = (mix(base, vec3(255.), .46 * reflection) + grain * 10.0) / 255.0;
+    float sides = smoothstep(0.0, 0.26, uv.x) * smoothstep(0.0, 0.11, 1.0 - uv.x);
+    if (uCopyBounds.x > 0.0) {
+      sides = wrapCoverage(uv) * smoothstep(0.0, 0.11, 1.0 - studyX(uv.x));
+    }
+    float edges = sides * smoothstep(0.0, 0.14, down) * smoothstep(0.0, 0.13, uv.y);
+    return mix(vec3(1.0), color, edges * surfaceStrength);
+  }
   vec3 upperBlue = vec3(103.0, 128.0, 188.0) / 255.0;
   vec3 middleBlue = vec3(132.0, 156.0, 208.0) / 255.0;
   vec3 paleBlue = vec3(173.0, 188.0, 220.0) / 255.0;

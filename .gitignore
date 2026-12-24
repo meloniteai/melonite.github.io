@@ -5,6 +5,8 @@ tmp/
 .generated/
 /posts/
 /partners/
+/how-it-works/
+/resources/
 # Generated from the existing logo, bundled fonts, and page metadata.
 /public/favicon.svg
 /public/favicon.ico

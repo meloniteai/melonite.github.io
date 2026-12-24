@@ -47,7 +47,7 @@ async function initializeArtwork(element: HTMLElement): Promise<void> {
   }
   if (disposed) return;
   try {
-    artwork = createSkyline(element, { onError: showError, motionTarget: document, extendLeft: !standalone });
+    artwork = createSkyline(element, { onError: showError, motionTarget: document, blueStudy: !standalone });
   } catch (cause) {
     console.error(cause);
     showError('This artwork needs WebGL. Please enable hardware acceleration or open it in a browser with WebGL support.');
