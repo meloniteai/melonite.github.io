@@ -1,5 +1,5 @@
 ---
-title: GAIA Real Estate and Melonite partner to build AI that learns how GAIA invests
+title: GAIA Real Estate and Melonite Partner to Build AI That Learns How GAIA Invests
 description: Welcoming GAIA Real Estate as our data partner and angel investor, starting with rigorous CRE underwriting evaluations.
 order: 2
 ---

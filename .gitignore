@@ -27,3 +27,6 @@ yarn-error.log*
 .pnpm-debug.log*
 .wrangler/
 .dev.vars*
+
+/public/favicon-dark.svg
+/public/favicon-dark-*.png

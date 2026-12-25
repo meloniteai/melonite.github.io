@@ -28,7 +28,7 @@ test('Markdown supports formatting and local links under a GitHub project path',
   assert.match(article.html, /href="\/repo\/"/);
   assert.match(article.html, /src="\/repo\/images\/view.jpg"/);
   const html = renderArticle(article, '/repo/');
-  assert.match(html, /class="back-link" href="\/repo\/"/);
+  assert.match(html, /class="back-link" href="\/repo\/resources\/">Back to Resources/);
 });
 
 test('section links have unique readable IDs and optional contents precede the article body', () => {
@@ -61,7 +61,7 @@ test('raw HTML and unsafe Markdown links do not become executable content', () =
 });
 
 test('closing CTA preserves email and project-relative links while escaping raw HTML', () => {
-  const source = '---\ntitle: Invitation\n---\n```article-cta\nCome work with us.\n\n[Get in touch →](mailto:contact@melonite.ai) [Partner with us →](/partners/)\n\n<script>alert(1)</script>\n```';
+  const source = '---\ntitle: Invitation\n---\n```article-cta\nCome work with us.\n\n[Get in touch](mailto:contact@melonite.ai) [Partner with us](/partners/)\n\n<script>alert(1)</script>\n```';
   const { html } = parseArticle(source, 'invitation.md', '/repo/');
   assert.match(html, /<footer class="article-cta" aria-label="Work with us">/);
   assert.match(html, /href="mailto:contact@melonite.ai"/);

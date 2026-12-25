@@ -140,9 +140,9 @@ ${generatedMarker}
     <div class="site-shell article-shell">
       ${renderHeader(base, '/assets/twin/melonite-lockup.svg')}
       <main id="main-content" class="article-main${article.html.includes('data-benchmark-chart=') ? ' article-main--research' : ''}${article.contents ? ' article-main--contents' : ''}">
-        <a class="back-link" href="${escapeHtml(base)}">← Back to home</a>
+        <a class="back-link" href="${escapeHtml(base)}resources/">Back to Resources</a>
         <article${article.contents ? ' class="article-with-contents"' : ''} aria-labelledby="article-title">
-          <header class="article-header">
+          <header class="article-header${article.id === 'next-quant-race' ? ' article-header--race' : ''}">
             <h1 id="article-title">${escapeHtml(article.title)}</h1>
             ${article.date ? `<time class="article-date" datetime="${article.date}">${date}</time>` : ''}
           </header>
@@ -164,12 +164,12 @@ async function writeChanged(path: string, content: string): Promise<void> {
   await writeFile(path, content);
 }
 
-export async function generatePosts(root = projectRoot, base = normalizeBase(process.env.BASE_PATH)): Promise<Article[]> {
+export async function generatePosts(root = projectRoot, base = normalizeBase(process.env.BASE_PATH), previewDrafts = false): Promise<Article[]> {
   const directory = join(root, 'content/posts');
   const files = (await readdir(directory)).filter((file) => file.endsWith('.md')).sort();
   // Validate all sources before replacing the last working output.
   const articles = (await Promise.all(files.map(async (file) => parseArticle(await readFile(join(directory, file), 'utf8'), file, base))))
-    .filter((article) => !article.draft)
+    .filter((article) => !article.draft || previewDrafts)
     .sort((a, b) => a.order - b.order || (b.date ?? '').localeCompare(a.date ?? '') || a.id.localeCompare(b.id));
   for (const article of articles) await writeChanged(join(root, article.path, 'index.html'), renderArticle(article, base));
   const entries = articles.map(({ id, title, path, date, description }) => ({ id, title, path, date, description }));

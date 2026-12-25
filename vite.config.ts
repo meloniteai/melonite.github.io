@@ -8,9 +8,10 @@ import { partnerPaths } from './scripts/generate-partners.ts';
 import { generateSiteContent } from './scripts/generate-content.ts';
 import { homeMetadata, renderPageMetadata } from './scripts/page-metadata.ts';
 
-export default defineConfig(async () => {
+export default defineConfig(async ({ command, isPreview }) => {
+  const previewDrafts = command === 'serve' && !isPreview;
   const base = normalizeBase(process.env.BASE_PATH);
-  const articles = await generateSiteContent(projectRoot, base);
+  const articles = await generateSiteContent(projectRoot, base, previewDrafts);
   return {
     base,
     build: {
@@ -39,7 +40,7 @@ export default defineConfig(async () => {
         const onContentChange = (event: string, file: string) => {
           if (!['add', 'change', 'unlink'].includes(event) || !resolve(file).startsWith(contentDirectory + sep) || !file.endsWith('.md')) return;
           pending = pending.then(async () => {
-            await generateSiteContent(projectRoot, base);
+            await generateSiteContent(projectRoot, base, previewDrafts);
             server.ws.send({ type: 'full-reload' });
           }).catch((error: Error) => {
             server.config.logger.error(error.message);

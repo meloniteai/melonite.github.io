@@ -137,5 +137,5 @@ interactions
 ```article-cta
 If this kind of work interests you, come work with us.
 
-[Get in touch →](mailto:contact@melonite.ai) [Partner with us →](/partners/)
+[Get in touch](mailto:contact@melonite.ai) [Partner with us](/partners/)
 ```

@@ -84,7 +84,7 @@ export function renderPartners(base: string): string {
             <textarea id="message" name="message" rows="3" maxlength="4000"></textarea>
           </label>
           <div class="form-actions">
-            <button class="form-submit" type="submit" disabled>Send message <span aria-hidden="true">→</span></button>
+            <button class="form-submit" type="submit" disabled>Send message</button>
             <p>Prefer email? <a href="mailto:${escapeHtml(site.contactEmail)}">${escapeHtml(site.contactEmail)}</a></p>
           </div>
           <p class="form-status" role="alert" tabindex="-1" hidden></p>
@@ -98,7 +98,7 @@ export function renderThanks(base: string): string {
           <h1>Thank you for reaching out.</h1>
           <p>We look forward to learning more about your organization and how we can work together.</p>
         </header>
-        <a class="partners-home-link" href="${escapeHtml(base)}">← Back to home</a>`, true);
+        <a class="partners-home-link" href="${escapeHtml(base)}">Back to home</a>`, true);
 }
 
 export async function generatePartners(root: string, base: string): Promise<void> {

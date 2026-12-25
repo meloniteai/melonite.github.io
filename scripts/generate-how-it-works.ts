@@ -51,7 +51,7 @@ export async function generateHowItWorks(root: string, base: string): Promise<vo
             </div>
           </li>`).join('\n          ')}
         </ol>
-        <a class="post-title" href="${escapeHtml(base + 'partners/')}">Partner With Us<span class="post-arrow" aria-hidden="true">→</span></a>
+        <a class="post-title" href="${escapeHtml(base + 'partners/')}">Partner With Us</a>
       </main>
       ${renderFooter()}
     </div>

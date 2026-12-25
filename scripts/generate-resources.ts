@@ -8,6 +8,19 @@ import { site } from '../src/site.ts';
 import { escapeHtml, renderHeader, renderFooter } from '../src/site-layout.ts';
 import { renderPageMetadata } from './page-metadata.ts';
 
+// Original publication dates for posts without dates in their Markdown.
+const originalDates: Record<string, string> = {
+  'blue-cell-bench': '2026-11-15',
+  'gaia-re-partner': '2026-11-13',
+  'next-quant-race': '2026-12-25',
+};
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+
+function resourceDate(article: Article): string {
+  const date = article.date ?? originalDates[article.id];
+  return date ? `<time datetime="${date}">${dateFormat.format(new Date(date))}</time>` : '';
+}
+
 // Bake the source luminance into black ink coverage at build time. The
 // white JPEG matte becomes transparent before Safari composites the orbits.
 function gaiaInk() {
@@ -46,11 +59,13 @@ export async function generateResources(root: string, base: string, articles: Ar
       ${renderHeader(base, '/assets/twin/melonite-lockup.svg', 'resources')}
       <main id="main-content" class="resources-main">
         <h1>${escapeHtml(title)}</h1>
-        <div class="resource-grid">
+        <div class="resource-grid${articles.length === 3 ? ' resource-grid--three' : ''}">
           ${articles.map(article => `<a class="resource-feature" href="${escapeHtml(base + article.path)}">
             ${resourceArt[article.id] ? `<div class="resource-art" aria-hidden="true">${resourceArt[article.id](article.id === 'gaia-re-partner' ? gaiaInk() : '')}</div>` : ''}
-            <h2>${escapeHtml(article.title)} <span aria-hidden="true">→</span></h2>
+            ${article.id === 'next-quant-race' ? '<img class="race-art" src="/assets/resources/quant-race.jpg" alt="" width="1254" height="1254">' : ''}
+            <h2><span class="resource-title">${escapeHtml(article.title)}</span></h2>
             ${article.description ? `<p>${escapeHtml(article.description)}</p>` : ''}
+            ${resourceDate(article)}
           </a>`).join('\n')}
         </div>
       </main>

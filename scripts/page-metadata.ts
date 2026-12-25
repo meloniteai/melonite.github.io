@@ -14,22 +14,29 @@ export const homeMetadata: PageMetadata = {
 };
 
 export function socialImagePath(path: string): string {
-  return `social/${path.replace(/\/$/, '').replaceAll('/', '-') || 'home'}.png`;
+  return `social/${path.replace(/\/$/, '').replaceAll('/', '-') || 'home-skyline-v1'}.png`;
 }
 
 export function renderPageMetadata(page: PageMetadata, base: string): string {
   const absolute = (path: string) => new URL(base + path, site.url).href;
   const image = absolute(socialImagePath(page.path));
-  const imageAlt = `${site.name} — ${page.path ? page.title : page.description}`;
+  const imageAlt = page.path ? `${site.name} — ${page.title}`
+    : `${site.name} — ${site.headline}. The New York skyline formed from text beneath a blue and green sky.`;
   const meta = (attribute: 'name' | 'property', key: string, value: string) =>
     `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
   return [
     ...(!page.path ? [`<title>${escapeHtml(page.title)}</title>`] : []),
     meta('name', 'description', page.description),
     `<link rel="canonical" href="${escapeHtml(absolute(page.path))}" />`,
-    `<link rel="icon" href="${base}favicon.ico?v=${iconRevision}" sizes="16x16 32x32 48x48" />`,
-    ...iconSizes.map(size => `<link rel="icon" type="image/png" href="${base}favicon-${size}x${size}.png?v=${iconRevision}" sizes="${size}x${size}" />`),
-    `<link rel="icon" type="image/svg+xml" href="${base}favicon.svg?v=${iconRevision}" sizes="any" />`,
+    `<link rel="icon" media="not all and (prefers-color-scheme: dark)" href="${base}favicon.ico?v=${iconRevision}" sizes="16x16 32x32 48x48" />`,
+    ...['light', 'dark'].flatMap(scheme => {
+      const prefix = base + (scheme === 'dark' ? 'favicon-dark' : 'favicon');
+      const media = `(prefers-color-scheme: ${scheme})`;
+      return [
+        ...iconSizes.map(size => `<link rel="icon" media="${media}" type="image/png" href="${prefix}-${size}x${size}.png?v=${iconRevision}" sizes="${size}x${size}" />`),
+        `<link rel="icon" media="${media}" type="image/svg+xml" href="${prefix}.svg?v=${iconRevision}" sizes="any" />`,
+      ];
+    }),
     `<link rel="apple-touch-icon" href="${base}apple-touch-icon.png?v=${iconRevision}" sizes="180x180" />`,
     meta('property', 'og:type', page.type ?? 'website'),
     meta('property', 'og:site_name', site.name),

@@ -1,7 +1,6 @@
-import { iconFiles, iconSource } from './brand-icon.ts';
+import { iconFiles, iconSource, iconRevision } from './brand-icon.ts';
 import { resources } from './generate-resources.ts';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { normalizeBase, projectRoot, parseArticle } from './generate-posts.ts';
@@ -12,11 +11,9 @@ import { site } from '../src/site.ts';
 const base = normalizeBase(process.env.BASE_PATH);
 const output = join(projectRoot, 'dist');
 const files = await readdir(join(projectRoot, 'content/posts'));
-const favicon = await readFile(join(output, 'favicon.svg'), 'utf8');
 for (const name of iconFiles) {
   assert.deepEqual(await readFile(join(output, name)), await readFile(iconSource(name)), name + ' must match the Twin export.');
 }
-const iconRevision = createHash('sha256').update(favicon).digest('hex').slice(0, 12);
 const processPage = howItWorks.path + 'index.html';
 const processHtml = await readFile(join(output, processPage), 'utf8');
 assert.equal(processHtml.match(/<li>/g)?.length, 5, 'Expected five process steps.');
@@ -88,7 +85,12 @@ for (const page of pages) {
   assert.equal(png.readUInt32BE(20), 630);
   assert(png.length < 300_000, `${page}: keep preview images small for messaging apps.`);
   for (const icon of iconFiles) {
-    assert(html.includes(`href="${base}${icon}?v=${iconRevision}"`), `${page}: missing ${icon} link.`);
+    const link = html.split('<link ').find(tag => tag.includes(`href="${base}${icon}?v=${iconRevision}"`));
+    assert(link, `${page}: missing ${icon} link.`);
+    if (icon.startsWith('favicon') && icon !== 'favicon.ico') {
+      const scheme = icon.startsWith('favicon-dark') ? 'dark' : 'light';
+      assert(link.split('>')[0].includes(`media="(prefers-color-scheme: ${scheme})"`), `${page}: wrong scheme for ${icon}`);
+    }
   }
 }
 for (const [name, size] of [['favicon-32x32.png', 32], ['apple-touch-icon.png', 180]] as const) {

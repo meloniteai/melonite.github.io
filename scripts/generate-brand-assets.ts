@@ -19,8 +19,13 @@ async function writeChanged(path: string, data: string | Buffer): Promise<void> 
 }
 
 export async function renderSocialCard(page: PageMetadata): Promise<Buffer> {
-  const title = page.path ? page.title : page.description;
+  if (!page.path) return readFile(new URL('../assets/social/home-skyline.png', import.meta.url));
+  const title = page.title;
   const logo = `data:image/svg+xml;base64,${Buffer.from(logoSource).toString('base64')}`;
+  const art = page.path === 'posts/next-quant-race/'
+    ? await readFile(new URL('../assets/resources/quant-race.jpg', import.meta.url))
+    : null;
+  const copyWidth = art ? 610 : 1056;
   const node = {
     type: 'div', props: { style: {
       width: 1200, height: 630, display: 'flex', flexDirection: 'column',
@@ -31,9 +36,13 @@ export async function renderSocialCard(page: PageMetadata): Promise<Buffer> {
         { type: 'img', props: { src: logo, width: 68, height: 58 } },
         { type: 'div', props: { style: { fontSize: 42, fontWeight: 600 }, children: site.name } },
       ] } },
-      { type: 'div', props: { style: { position: 'absolute', left: 72, top: 170, width: 1056, height: 340, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }, children: [
-        { type: 'div', props: { style: { width: 1056, fontSize: title.length > 110 ? 52 : title.length > 75 ? 62 : 76, fontWeight: 500, lineHeight: 1.06, lineClamp: 3 }, children: title } },
-        ...(page.path && page.description !== page.title ? [{ type: 'div', props: { style: { fontSize: 28, lineHeight: 1.3, color: '#62655f', maxWidth: 1000, lineClamp: 2 }, children: page.description } }] : []),
+      ...(art ? [{ type: 'img', props: {
+        src: `data:image/jpeg;base64,${art.toString('base64')}`,
+        style: { position: 'absolute', right: 106, top: 142, width: 346, height: 346 },
+      } }] : []),
+      { type: 'div', props: { style: { position: 'absolute', left: 72, top: 170, width: copyWidth, height: 340, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }, children: [
+        { type: 'div', props: { style: { width: copyWidth, fontSize: art ? 60 : title.length > 110 ? 52 : title.length > 75 ? 62 : 76, fontWeight: 500, lineHeight: 1.06, lineClamp: 3 }, children: title } },
+        ...(page.path && page.description !== page.title ? [{ type: 'div', props: { style: { fontSize: 28, lineHeight: 1.3, color: '#62655f', maxWidth: art ? copyWidth : 1000, lineClamp: art ? 3 : 2 }, children: page.description } }] : []),
       ] } },
       { type: 'div', props: { style: { position: 'absolute', left: 72, top: 548, width: 1056, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #d5d8d0', paddingTop: 20, color: '#62655f', fontSize: 24 }, children: [
         { type: 'div', props: { children: new URL(site.url).hostname } },
