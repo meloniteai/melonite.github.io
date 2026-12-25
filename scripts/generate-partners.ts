@@ -57,7 +57,11 @@ function page(base: string, title: string, body: string, thankYou = false): stri
 export function renderPartners(base: string): string {
   const endpoint = partnerEndpoint();
   return page(base, 'Partner With Us', `
-        <header class="partners-hero">
+        <div class="contact-audience" role="radiogroup" aria-label="Inquiry type" hidden>
+          <label><input type="radio" name="audience" value="enterprise" checked autocomplete="off" /><span>Enterprise</span></label>
+          <label><input type="radio" name="audience" value="data" autocomplete="off" /><span>Data</span></label>
+        </div>
+        <header class="partners-hero" aria-live="polite" aria-atomic="true">
           <h1>${escapeHtml(headline)}</h1>
           <p>${escapeHtml(description)}</p>
         </header>

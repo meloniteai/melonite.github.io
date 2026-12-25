@@ -3,6 +3,39 @@ import './styles.css';
 import { sendInquiry } from './partner-form.ts';
 import type { Inquiry } from './partner-form.ts';
 
+const audience = document.querySelector<HTMLElement>('.contact-audience');
+if (audience) {
+  const title = document.querySelector('.partners-hero h1')!;
+  const subtitle = document.querySelector('.partners-hero p')!;
+  const enterprise = { title: title.textContent, subtitle: subtitle.textContent };
+  const data = {
+    title: 'Train and evaluate models on real financial analyst work.',
+    subtitle: 'We build RL tasks and evaluations from real financial analyst work.',
+  };
+  const choices = audience.querySelectorAll<HTMLInputElement>('input');
+  const syncAudience = () => {
+    const isData = new URLSearchParams(location.search).get('audience') === 'data';
+    const copy = isData ? data : enterprise;
+    for (const choice of choices) choice.checked = choice.value === (isData ? 'data' : 'enterprise');
+    title.textContent = copy.title;
+    subtitle.textContent = copy.subtitle;
+  };
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  audience.addEventListener('change', event => {
+    const url = new URL(location.href);
+    if ((event.target as HTMLInputElement).value === 'data') url.searchParams.set('audience', 'data');
+    else url.searchParams.delete('audience');
+    history.pushState(null, '', url);
+    syncAudience();
+  }, options);
+  window.addEventListener('popstate', syncAudience, options);
+  window.addEventListener('pageshow', syncAudience, options);
+  syncAudience();
+  audience.hidden = false;
+  if (import.meta.hot) import.meta.hot.dispose(() => events.abort());
+}
+
 const form = document.querySelector<HTMLFormElement>('.partners-form');
 if (form) {
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;

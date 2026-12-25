@@ -1,4 +1,5 @@
 import { iconFiles, iconSource, iconRevision } from './brand-icon.ts';
+import { labs } from './generate-labs.ts';
 import { resources } from './generate-resources.ts';
 import assert from 'node:assert/strict';
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -18,10 +19,16 @@ const processPage = howItWorks.path + 'index.html';
 const processHtml = await readFile(join(output, processPage), 'utf8');
 assert.equal(processHtml.match(/<li>/g)?.length, 5, 'Expected five process steps.');
 assert.equal(processHtml.match(/<div class="process-figure"[^>]*role="img" aria-label="[^"]+"/g)?.length, 5, 'Expected five labeled process figures.');
-assert(processHtml.includes(`href="${base}partners/"`, processHtml.indexOf('<main')), 'Expected Partner With Us CTA.');
+assert(processHtml.includes(`href="${base}partners/"`, processHtml.indexOf('<main')), 'Expected Get in touch CTA.');
 const resourcePage = resources.path + 'index.html';
 const resourceHtml = await readFile(join(output, resourcePage), 'utf8');
-const pages = [resourcePage, 'index.html', processPage, ...partnerPaths.map((path) => path + 'index.html')];
+const labsPage = labs.path + 'index.html';
+const labsHtml = await readFile(join(output, labsPage), 'utf8');
+assert(labsHtml.includes(`<h1 class="labs-lead">${labs.description}</h1>`) && labsHtml.includes('<h2>RL tasks</h2>') && labsHtml.includes('<h2>Evaluations</h2>'));
+assert(!labsHtml.includes(`href="${base}posts/blue-cell-bench/"`));
+assert(labsHtml.includes(`href="${base}partners/?audience=data"`, labsHtml.indexOf('<main')));
+const sitemap = await readFile(join(output, 'sitemap.xml'), 'utf8');
+const pages = [labsPage, resourcePage, 'index.html', processPage, ...partnerPaths.map((path) => path + 'index.html')];
 const partners = await readFile(join(output, 'partners/index.html'), 'utf8');
 assert(partners.includes(`data-endpoint="${partnerEndpoint()}"`), 'Partners form must use the configured Worker endpoint.');
 assert(!partners.includes('formsubmit.co'), 'Partners must not use the retired form provider.');
@@ -53,7 +60,7 @@ for (const page of pages) {
   const html = await readFile(join(output, page), 'utf8');
   assert(!/<script[^>]+src="[^"]*\/src\//.test(html), `${page}: source-module URL remains in production.`);
   for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) await checkUrl(match[1], page);
-  if (page !== 'index.html') assert(html.includes(`href="${base}${howItWorks.path}"`), `${page}: missing How It Works link.`);
+  if (page !== 'index.html') assert(html.includes(`href="${base}${howItWorks.path}"`), `${page}: missing For Enterprises link.`);
   if (page !== 'index.html') assert(html.includes(`href="${base}${resources.path}"`), `${page}: missing Resources link.`);
   // Link-preview crawlers must get complete metadata from the initial HTML.
   const meta = (name: string) => {
@@ -64,7 +71,9 @@ for (const page of pages) {
     assert(content, `${page}: ${name} must not be empty.`);
     return content;
   };
+  if (page !== 'index.html') assert(html.includes(`href="${base}${labs.path}"`), `${page}: missing For Labs link.`);
   const canonical = new URL(base + page.replace(/index\.html$/, ''), site.url).href;
+  assert(sitemap.includes(`<loc>${canonical}</loc>`), `${page}: missing sitemap URL.`);
   assert.equal(meta('og:url'), canonical);
   assert(html.includes(`<link rel="canonical" href="${canonical}"`), `${page}: incorrect canonical URL.`);
   assert.equal(meta('og:type'), page.startsWith('posts/') ? 'article' : 'website');

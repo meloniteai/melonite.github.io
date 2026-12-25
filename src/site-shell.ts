@@ -7,7 +7,7 @@ function bindHeader() {
   const button = nav.querySelector<HTMLButtonElement>('.menu-toggle')!;
   const panel = nav.querySelector<HTMLElement>('#mobile-menu')!;
   const phone = matchMedia('(max-width: 735px), (pointer: coarse) and (max-width: 960px) and (max-height: 480px)');
-  for (const link of nav.querySelectorAll(':scope > a')) panel.append(link.cloneNode(true));
+  for (const link of nav.querySelectorAll(':scope > a:not(.partner-link)')) panel.append(link.cloneNode(true));
   const toggle = (open: boolean) => {
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));

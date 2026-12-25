@@ -27,3 +27,21 @@ test('new published posts get crawler-visible previews and unpublishing removes 
   await assert.rejects(readFile(image), { code: 'ENOENT' });
   await assert.rejects(readFile(join(root, 'posts/research/index.html')), { code: 'ENOENT' });
 });
+
+test('enterprise and lab routes keep distinct navigation, previews and published sitemap entries', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'melonite-labs-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const content = join(root, 'content/posts');
+  await mkdir(content, { recursive: true });
+  await writeFile(join(content, 'draft.md'), '---\ntitle: Draft\ndraft: true\n---\nPrivate.');
+  await generateSiteContent(root, '/preview/', true);
+  const sitemap = await readFile(join(root, 'public/sitemap.xml'), 'utf8');
+  assert(!sitemap.includes('posts/draft/'));
+  for (const [path, title] of [['how-it-works', 'For Enterprises'], ['labs', 'For Labs']]) {
+    const html = await readFile(join(root, path, 'index.html'), 'utf8');
+    assert(html.includes(`href="/preview/${path}/" aria-current="page">${title}</a>`));
+    assert(html.includes(`property="og:title" content="${title}"`));
+    assert(html.includes(`https://melonite.ai/preview/social/${path}.png`));
+    assert(sitemap.includes(`<loc>https://melonite.ai/preview/${path}/</loc>`));
+  }
+});

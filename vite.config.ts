@@ -1,3 +1,4 @@
+import { labs } from './scripts/generate-labs.ts';
 import { resources } from './scripts/generate-resources.ts';
 import { defineConfig } from 'vite';
 import type { ViteDevServer } from 'vite';
@@ -19,6 +20,7 @@ export default defineConfig(async ({ command, isPreview }) => {
         input: [
           join(projectRoot, 'index.html'),
           ...articles.map((article) => join(projectRoot, article.path, 'index.html')),
+          join(projectRoot, labs.path, 'index.html'),
           join(projectRoot, resources.path, 'index.html'),
           join(projectRoot, howItWorks.path, 'index.html'),
           ...partnerPaths.map((path) => join(projectRoot, path, 'index.html')),

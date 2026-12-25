@@ -6,6 +6,8 @@ tmp/
 /posts/
 /partners/
 /how-it-works/
+/labs/
+/public/sitemap.xml
 /resources/
 # Generated from the existing logo, bundled fonts, and page metadata.
 /public/favicon.svg

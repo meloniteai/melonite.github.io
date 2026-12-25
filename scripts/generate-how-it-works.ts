@@ -6,7 +6,7 @@ import { escapeHtml, renderHeader, renderFooter } from '../src/site-layout.ts';
 import { renderPageMetadata } from './page-metadata.ts';
 
 export const howItWorks = {
-  title: 'How It Works',
+  title: 'For Enterprises',
   path: 'how-it-works/',
   description: 'We train and empirically validate models on your own data to do the very best financial work possible.',
 };
@@ -37,7 +37,7 @@ export async function generateHowItWorks(root: string, base: string): Promise<vo
   <body>
     <div class="site-shell article-shell">
       ${renderHeader(base, '/assets/twin/melonite-lockup.svg', 'how-it-works')}
-      <main id="main-content" class="process-main">
+      <main id="main-content" class="process-main" aria-label="For Enterprises">
         <h1 class="process-lead">We train AI models to think like your firm.</h1>
         <ol class="process-steps" role="list">
           ${steps.map(([figure, heading, body], index) => `<li>
@@ -51,7 +51,7 @@ export async function generateHowItWorks(root: string, base: string): Promise<vo
             </div>
           </li>`).join('\n          ')}
         </ol>
-        <a class="post-title" href="${escapeHtml(base + 'partners/')}">Partner With Us</a>
+        <a class="post-title" href="${escapeHtml(base + 'partners/')}">Get in touch</a>
       </main>
       ${renderFooter()}
     </div>
