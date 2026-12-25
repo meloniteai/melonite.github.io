@@ -10,7 +10,7 @@ function partnership(logo = '') {
     <g fill="none" stroke="#739ee0" stroke-width=".55" stroke-opacity=".48">${orbits}</g>
     <text x="104" y="229" text-anchor="middle" font-size="23" fill="#292929" font-weight="600">Melonite</text>
   </svg>
-  <img class="resource-mark" src="/assets/inspo/header-logo.svg" alt="" />
+  <img class="resource-mark" src="/assets/twin/twin-medium-black.svg" alt="" />
   <img class="resource-gaia" src="data:image/png;base64,${logo}" alt="" />`;
 }
 

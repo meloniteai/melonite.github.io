@@ -43,7 +43,7 @@ export async function generateResources(root: string, base: string, articles: Ar
   </head>
   <body>
     <div class="site-shell article-shell">
-      ${renderHeader(base, '/assets/inspo/header-logo.svg', 'resources')}
+      ${renderHeader(base, '/assets/twin/melonite-lockup.svg', 'resources')}
       <main id="main-content" class="resources-main">
         <h1>${escapeHtml(title)}</h1>
         <div class="resource-grid">

@@ -138,7 +138,7 @@ ${generatedMarker}
   </head>
   <body>
     <div class="site-shell article-shell">
-      ${renderHeader(base, '/assets/inspo/header-logo.svg')}
+      ${renderHeader(base, '/assets/twin/melonite-lockup.svg')}
       <main id="main-content" class="article-main${article.html.includes('data-benchmark-chart=') ? ' article-main--research' : ''}${article.contents ? ' article-main--contents' : ''}">
         <a class="back-link" href="${escapeHtml(base)}">← Back to home</a>
         <article${article.contents ? ' class="article-with-contents"' : ''} aria-labelledby="article-title">

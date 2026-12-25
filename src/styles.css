@@ -33,14 +33,9 @@ a:hover, button:hover { text-decoration: underline; text-underline-offset: 5px; 
 @media (prefers-reduced-motion: reduce) {
   .landing-hero .skyline-credit { transition: none; }
 }
-html { scroll-padding-top: calc(var(--header-height, 44px) + 36px); }
+html { scroll-padding-top: 20px; }
 .site-header {
-  --contract: 0;
-  --pad: 16px;
-  --bleed: 9px;
-  pointer-events: none;
-  position: sticky;
-  top: 20px;
+  position: relative;
   z-index: 20;
   flex-shrink: 0;
   display: flex;
@@ -48,65 +43,12 @@ html { scroll-padding-top: calc(var(--header-height, 44px) + 36px); }
   justify-content: space-between;
   gap: 28px;
 }
-/* Keep the glass outside the header box so docking never reflows the page. */
-.site-header::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  pointer-events: none;
-  inset-block: calc(-1 * var(--bleed));
-  inset-inline: calc((var(--compact-inset, 0px) + var(--pad)) * var(--contract) - var(--pad));
-  border-radius: 999px;
-  /* Feather the glass itself, including the blur, without outlining the dock. */
-  --edge: #0000, #000 8px, #000 calc(100% - 8px), #0000;
-  --cap: #000 calc(100% - 8px), #0000;
-  mask:
-    radial-gradient(ellipse 30px 50% at right, var(--cap)) left / 30px 100% no-repeat,
-    linear-gradient(var(--edge)) center / calc(100% - 60px) 100% no-repeat,
-    radial-gradient(ellipse 30px 50% at left, var(--cap)) right / 30px 100% no-repeat;
-  background: rgb(255 255 255 / .97);
-  opacity: 0;
-}
-.site-header.is-docked::before { opacity: 1; pointer-events: auto; }
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .site-header::before {
-    background: rgb(255 255 255 / .52);
-    -webkit-backdrop-filter: blur(24px);
-    backdrop-filter: blur(24px);
-  }
-}
-/* WebKit may omit the blur behind sticky layers even when supported. */
-@supports (-webkit-backdrop-filter: blur(1px)) {
-  .site-header::before { background: rgb(255 255 255 / .94); }
-}
-.site-header > * { position: relative; pointer-events: auto; }
-.site-header .site-name { transform: translateX(calc(var(--mark-x, 0px) * var(--contract))); }
-.site-header .site-nav {
-  transform: translateX(calc(var(--menu-x, 0px) * var(--contract)));
-}
-.site-name span {
-  max-width: 5em;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.site-header.is-compact .site-name { gap: 0; }
-.site-header.is-compact .site-name span { max-width: 0; opacity: 0; visibility: hidden; }
+.site-header[inert] { transform: translateY(calc(-100% - 40px)); }
 @media (prefers-reduced-motion: no-preference) {
-  .site-header::before { transition: opacity 100ms ease-out; }
-  .site-name { transition: gap 110ms ease-out; }
-  .site-name span {
-    transition: max-width 110ms ease-out, opacity 90ms ease-out 20ms, visibility 110ms;
-  }
-  .site-header.is-compact .site-name span { transition-delay: 0s; }
-  .site-header.is-contracting .site-name,
-  .site-header.is-contracting .site-name span { transition: none; }
+  .site-header { transition: transform 180ms ease-out; }
 }
-@media (max-width: 735px), (max-height: 480px) {
-  .site-header { top: 12px; }
-  .site-header { --pad: 10px; --bleed: 7px; }
-}
-.site-name { display: inline-flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 600; line-height: 1.4; }
-.site-logo { display: block; width: 50px; height: auto; flex-shrink: 0; }
+.site-name { display: inline-flex; align-items: center; min-height: 42.5px; min-width: 0; }
+.site-logo { display: block; width: 140px; max-width: 100%; height: auto; }
 .site-nav { display: flex; align-items: center; gap: 16px; font-size: 18px; font-weight: 500; line-height: 1.5; }
 .site-name:hover { text-decoration: none; }
 :is(.site-nav a, .process-main > a) { position: relative; text-decoration: none; }
@@ -237,7 +179,7 @@ html { scroll-padding-top: calc(var(--header-height, 44px) + 36px); }
   .article-with-contents { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 48px; align-items: start; }
   .article-with-contents > .article-header { grid-column: 2; grid-row: 1; }
   .article-with-contents > .article-body { grid-column: 2; grid-row: 2; }
-  .article-with-contents > .article-toc { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: calc(var(--header-height, 44px) + 44px); margin: 0; padding: 6px 0; border: 0; font-size: 17px; line-height: 1.4; }
+  .article-with-contents > .article-toc { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 44px; margin: 0; padding: 6px 0; border: 0; font-size: 17px; line-height: 1.4; }
   .article-toc-label { margin-bottom: 14px; }
   .article-toc ul { display: grid; gap: 12px; }
 }
@@ -439,8 +381,6 @@ html { scroll-padding-top: calc(var(--header-height, 44px) + 36px); }
 @media (max-width: 540px) {
   .site-shell { width: calc(100% - 40px); padding: 24px 0 24px; }
   .site-shell--landing { padding-bottom: 20px; }
-  .site-name { font-size: 22px; }
-  .site-logo { width: 44px; }
   .site-footer { margin-top: 11px; }
   .introduction { font-size: 23px; }
   .post-row { grid-template-columns: 54px minmax(0, 1fr); gap: 14px; }
@@ -585,7 +525,7 @@ html { scroll-padding-top: calc(var(--header-height, 44px) + 36px); }
 }
 @media (max-width: 735px), (pointer: coarse) and (max-width: 960px) and (max-height: 480px) {
   .site-header { gap: 8px; }
-  .site-nav { gap: 12px; font-size: 17px; white-space: nowrap; }
+  .site-nav { flex-shrink: 0; gap: 12px; font-size: 17px; white-space: nowrap; }
   .site-nav:has(.menu-toggle:not([hidden])) > :is(a:not(.partner-link), span) { display: none; }
   .site-nav a, .menu-toggle:not([hidden]), .site-name { min-height: 44px; display: flex; align-items: center; }
   .site-nav a::after { bottom: 9px; }
@@ -605,8 +545,6 @@ html { scroll-padding-top: calc(var(--header-height, 44px) + 36px); }
   }
 }
 @media (max-width: 355px) {
-  .site-name { font-size: 19px; gap: 6px; }
-  .site-logo { width: 36px; }
   .site-nav { font-size: 16px; gap: 6px; }
 }
 

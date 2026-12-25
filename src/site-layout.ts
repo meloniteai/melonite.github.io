@@ -9,8 +9,7 @@ export function escapeHtml(text: string): string {
 export function renderHeader(base: string, logoUrl: string, currentPage?: 'partners' | 'how-it-works' | 'resources'): string {
   return `<header class="site-header">
     <a class="site-name" href="${escapeHtml(base)}" aria-label="${escapeHtml(site.name)} home">
-      <img class="site-logo" src="${escapeHtml(logoUrl)}" width="60" height="51" alt="" />
-      <span>${escapeHtml(site.name)}</span>
+      <img class="site-logo" src="${escapeHtml(logoUrl)}" width="140" height="28" alt="" />
     </a>
     <nav class="site-nav" aria-label="Main navigation">
       <a href="${escapeHtml(base + 'how-it-works/')}"${currentPage === 'how-it-works' ? ' aria-current="page"' : ''}>How It Works</a>

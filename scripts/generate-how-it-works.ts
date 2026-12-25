@@ -36,7 +36,7 @@ export async function generateHowItWorks(root: string, base: string): Promise<vo
   </head>
   <body>
     <div class="site-shell article-shell">
-      ${renderHeader(base, '/assets/inspo/header-logo.svg', 'how-it-works')}
+      ${renderHeader(base, '/assets/twin/melonite-lockup.svg', 'how-it-works')}
       <main id="main-content" class="process-main">
         <h1 class="process-lead">We train AI models to think like your firm.</h1>
         <ol class="process-steps" role="list">

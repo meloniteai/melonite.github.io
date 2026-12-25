@@ -10,7 +10,9 @@ tmp/
 # Generated from the existing logo, bundled fonts, and page metadata.
 /public/favicon.svg
 /public/favicon.ico
+/public/favicon-16x16.png
 /public/favicon-32x32.png
+/public/favicon-48x48.png
 /public/apple-touch-icon.png
 /public/social/
 output/

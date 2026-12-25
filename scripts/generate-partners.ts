@@ -42,7 +42,7 @@ function page(base: string, title: string, body: string, thankYou = false): stri
   </head>
   <body>
     <div class="site-shell article-shell">
-      ${renderHeader(base, '/assets/inspo/header-logo.svg', 'partners')}
+      ${renderHeader(base, '/assets/twin/melonite-lockup.svg', 'partners')}
       <main id="main-content" class="partners-main${thankYou ? ' partners-main--thanks' : ''}">
         ${body}
       </main>

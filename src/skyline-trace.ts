@@ -20,9 +20,10 @@ export function createRoofTrace(container: HTMLElement, motion: boolean, onRevea
     <stop offset=".58" stop-color="#217775" stop-opacity=".76"/>
     <stop offset=".63" stop-color="#176968" stop-opacity=".81"/>
     <stop offset=".68" stop-color="#b6fff3" stop-opacity=".9"/>
-    <stop offset=".84" stop-color="#aaffee" stop-opacity=".9"/>
-    <stop offset=".94" stop-color="#cbfff6" stop-opacity=".78"/>
-    <stop offset="1" stop-color="#cbfff6" stop-opacity="0"/>
+    <stop offset=".77" stop-color="#affff0" stop-opacity=".9"/>
+    <stop offset=".86" stop-color="#eefffc" stop-opacity="1"/>
+    <stop offset=".94" stop-color="#f5fffd" stop-opacity=".9"/>
+    <stop offset="1" stop-color="#f5fffd" stop-opacity="0"/>
   </linearGradient></defs>
   <path fill="none" stroke="url(#roof-fade)" stroke-width="1" stroke-linejoin="round"
         pathLength="1" stroke-dasharray="1 1"/> `;

@@ -4,7 +4,7 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { site } from '../src/site.ts';
 import { socialImagePath } from './page-metadata.ts';
-import { faviconSvg, logoSource } from './brand-icon.ts';
+import { iconFiles, iconSource, logoSource } from './brand-icon.ts';
 import type { PageMetadata } from './page-metadata.ts';
 
 const fonts = Promise.all([400, 500, 600].map(async (weight) => ({
@@ -16,23 +16,6 @@ async function writeChanged(path: string, data: string | Buffer): Promise<void> 
   const bytes = Buffer.from(data);
   if ((await readFile(path).catch(() => Buffer.alloc(0))).equals(bytes)) return;
   await writeFile(path, bytes);
-}
-
-function ico(images: { size: number; png: Buffer }[]): Buffer {
-  const header = Buffer.alloc(6 + images.length * 16);
-  header.writeUInt16LE(1, 2);
-  header.writeUInt16LE(images.length, 4);
-  let offset = header.length;
-  images.forEach(({ size, png }, i) => {
-    const entry = 6 + i * 16;
-    header[entry] = header[entry + 1] = size;
-    header.writeUInt16LE(1, entry + 4);
-    header.writeUInt16LE(32, entry + 6);
-    header.writeUInt32LE(png.length, entry + 8);
-    header.writeUInt32LE(offset, entry + 12);
-    offset += png.length;
-  });
-  return Buffer.concat([header, ...images.map(({ png }) => png)]);
 }
 
 export async function renderSocialCard(page: PageMetadata): Promise<Buffer> {
@@ -65,13 +48,7 @@ export async function renderSocialCard(page: PageMetadata): Promise<Buffer> {
 export async function generateBrandAssets(root: string, pages: PageMetadata[]): Promise<void> {
   const directory = join(root, 'public');
   await mkdir(join(directory, 'social'), { recursive: true });
-  await writeChanged(join(directory, 'favicon.svg'), faviconSvg);
-  const raster = (size: number, background?: string) => new Resvg(faviconSvg, {
-    fitTo: { mode: 'width', value: size }, background, font: { loadSystemFonts: false },
-  }).render().asPng();
-  await writeChanged(join(directory, 'favicon-32x32.png'), raster(32));
-  await writeChanged(join(directory, 'apple-touch-icon.png'), raster(180, '#ffffff'));
-  await writeChanged(join(directory, 'favicon.ico'), ico([16, 32, 48].map(size => ({ size, png: raster(size) }))));
+  for (const file of iconFiles) await writeChanged(join(directory, file), await readFile(iconSource(file)));
   for (const page of pages) await writeChanged(join(directory, socialImagePath(page.path)), await renderSocialCard(page));
   // This generated directory must not retain preview cards for unpublished posts.
   const current = new Set(pages.map(page => socialImagePath(page.path).split('/').at(-1)));

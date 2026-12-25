@@ -1,3 +1,4 @@
+import { iconFiles, iconSource } from './brand-icon.ts';
 import { resources } from './generate-resources.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -12,7 +13,9 @@ const base = normalizeBase(process.env.BASE_PATH);
 const output = join(projectRoot, 'dist');
 const files = await readdir(join(projectRoot, 'content/posts'));
 const favicon = await readFile(join(output, 'favicon.svg'), 'utf8');
-assert(favicon.includes('fill="#000000"') && favicon.includes('fill="white"'), 'Expected the black Melonite mark.');
+for (const name of iconFiles) {
+  assert.deepEqual(await readFile(join(output, name)), await readFile(iconSource(name)), name + ' must match the Twin export.');
+}
 const iconRevision = createHash('sha256').update(favicon).digest('hex').slice(0, 12);
 const processPage = howItWorks.path + 'index.html';
 const processHtml = await readFile(join(output, processPage), 'utf8');
@@ -84,7 +87,7 @@ for (const page of pages) {
   assert.equal(png.readUInt32BE(16), 1200);
   assert.equal(png.readUInt32BE(20), 630);
   assert(png.length < 300_000, `${page}: keep preview images small for messaging apps.`);
-  for (const icon of ['favicon.ico', 'favicon.svg', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+  for (const icon of iconFiles) {
     assert(html.includes(`href="${base}${icon}?v=${iconRevision}"`), `${page}: missing ${icon} link.`);
   }
 }

@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs';
 
 export const logoSource = readFileSync(new URL('../assets/inspo/header-logo.svg', import.meta.url), 'utf8');
 
-// Center the original 60 × 51 artwork on a square transparent canvas.
-const mark = logoSource.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').trim().replace(/>\s+</g, '><');
-export const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g transform="translate(2 6.5)">${mark}</g></svg>`;
+export const iconSizes = [16, 32, 48] as const;
+export const iconFiles = ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png',
+  ...iconSizes.map(size => `favicon-${size}x${size}.png`)];
+export const iconSource = (name: string) => new URL('../assets/twin/' + name, import.meta.url);
+const faviconSvg = readFileSync(iconSource('favicon.svg'));
 
 // A new URL lets browsers retire saved tab icons when the artwork changes.
 export const iconRevision = createHash('sha256').update(faviconSvg).digest('hex').slice(0, 12);

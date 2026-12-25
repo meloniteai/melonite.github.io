@@ -55,6 +55,16 @@ float skyGrain(vec2 point) {
   );
 }
 
+// Combine independent pixel grain with softer clusters in CSS pixels.
+// A rotated sampling grid keeps the clusters off the display axes.
+float photographicGrain(vec2 uv) {
+  vec2 point = mat2(.8, .6, -.6, .8) * (uv * uSkyViewport);
+  float fine = filmGrain(uvec2(gl_FragCoord.xy));
+  float medium = skyGrain(point / .94) - .5;
+  float soft = skyGrain(point / 2.12 + vec2(39., 17.)) - .5;
+  return 33. * fine + 31. * medium + 15. * soft;
+}
+
 // Cropped towers and the Empire State spire dissolve into the page together.
 float skylineTopFade(float down) {
   return pow(smoothstep(0.0, 0.30, down), 0.85);
@@ -81,77 +91,123 @@ float mist(vec2 point, vec2 center, vec2 spread, float slope) {
   return exp(-dot(delta, delta));
 }
 
-// Lift the lower wash behind the taller roofs. The existing copy mask,
-// cloud highlights and glass reflection stay above these soft overlaps.
-vec3 horizonWash(vec2 p, vec3 air) {
-  float depth = p.y + .33 * smoothstep(.04, .86, p.x);
-  float amount = smoothstep(.38, .67, depth) * smoothstep(.24, .42, p.y);
-  vec3 cream = vec3(255., 253., 242.);
-  vec3 ice = vec3(224., 243., 253.);
-  vec3 ocean = vec3(8., 100., 170.);
-  vec3 glass = vec3(146., 208., 204.);
-  vec3 cyan = vec3(47., 173., 218.);
-  vec3 lowLight = mix(cream, vec3(216., 243., 239.), smoothstep(.68, .95, p.y));
-  vec3 wash = mix(lowLight, glass, smoothstep(.06, .57, p.x));
-  wash = mix(wash, ice, .84 * mist(p, vec2(.045, .61), vec2(.17, .11), -.44));
-  wash = mix(wash, ocean, .48 * mist(p, vec2(.085, .786), vec2(.15, .129), -.62));
-  wash = mix(wash, cyan, .59 * mist(p, vec2(.66, .465), vec2(.22, .136), -.38));
-  wash = mix(wash, glass, .68 * mist(p, vec2(.269, .617), vec2(.203, .146), -.53));
-  wash = mix(wash, ice, .88 * mist(p, vec2(.332, .498), vec2(.135, .21), .68));
-  // Keep a pale reflection through the middle, with deeper blue
-  // beside the spire and a softer cyan shoulder above it.
-  vec3 field = mix(air, wash, amount);
-  field = mix(field, cyan, .44 * mist(p, vec2(.79, .19), vec2(.24, .19), -.18));
-  return mix(field, ocean, .47 * mist(p, vec2(.51, .388), vec2(.225, .166), -.43));
+// The luminous strokes share a direction, but the leading and trailing
+// edges have different diffusion. Add the defocus variance across the
+// stroke analytically so even the narrow tips retain a soft edge.
+float smear(vec2 q, vec2 start, vec2 end, vec2 widths, float bend) {
+  float t = (q.x - start.x) / (end.x - start.x);
+  float y = q.y - mix(start.y, end.y, t) - bend * t * (1.0 - t);
+  float spread = mix(widths.x, widths.y, smoothstep(-.062, .062, y));
+  float taper = smoothstep(-.12, .38, t) * (1.0 - smoothstep(.54, 1.13, t));
+  float width = spread * (.38 + .7 * taper);
+  float variance = width * width + .038 * .038;
+  float density = sqrt(width * width / variance);
+  float ends = smoothstep(-.22, .22, t) * (1.0 - smoothstep(.57, 1.19, t));
+  return exp(-y * y / variance) * mix(.69, 1., density) * ends;
 }
 
-// Daylight sampled in sRGB. Static, overlapping falloffs soften the haze
-// without introducing contours, moving noise or repeated cloud shapes.
 vec3 daytimeSky(vec2 p) {
-  vec3 air = mix(vec3(157., 207., 211.), vec3(233., 248., 246.),
-                 smoothstep(.1, .92, p.y));
-  air += vec3(-3., 4., 0.) * smoothstep(.04, .4, p.y) * (1. - smoothstep(.4, .8, p.y));
-  air = mix(air, vec3(225., 240., 242.), .24 * (1. - smoothstep(.135, .345, p.y)));
-  air = horizonWash(p, air);
-  float haze = .27 * mist(p, vec2(.27, .133), vec2(.072, .047), -.36)
-             + .18 * mist(p, vec2(.332, .101), vec2(.056, .065), .17)
-             + .39 * mist(p, vec2(.054, .263), vec2(.115, .069), .22)
-             + .22 * mist(p, vec2(.155, .306), vec2(.08, .045), -.12)
-             + .33 * mist(p, vec2(.46, .247), vec2(.086, .059), .24)
-             + .22 * mist(p, vec2(.548, .284), vec2(.072, .045), -.32)
-             + .14 * mist(p, vec2(.419, .195), vec2(.053, .052), -.4)
-             + .28 * mist(p, vec2(.286, .47), vec2(.083, .086), -.3)
-             + .19 * mist(p, vec2(.226, .422), vec2(.096, .043), .39)
-             + .17 * mist(p, vec2(.813, .164), vec2(.097, .053), -.18)
-             + .34 * mist(p, vec2(.855, .182), vec2(.065, .052), -.32)
-             + .19 * mist(p, vec2(.915, .158), vec2(.049, .035), .16)
-             + .12 * mist(p, vec2(.871, .215), vec2(.082, .027), -.08);
-  return mix(air, vec3(249., 253., 255.), haze);
+  // Broad, local distortions break the reflected edges without pixel noise.
+  vec2 q = p;
+  q.y += .018 * mist(p, vec2(.38, .19), vec2(.14, .125), .27)
+       - .026 * mist(p, vec2(.59, .302), vec2(.18, .076), .68)
+       + .011 * mist(p, vec2(.33, .46), vec2(.105, .084), .93);
+  q.x += .051 * mist(p, vec2(.52, .37), vec2(.16, .12), .51)
+       - .033 * mist(p, vec2(.26, .265), vec2(.12, .065), .82);
+
+  vec3 forest = vec3(4., 74., 47.);
+  vec3 green = vec3(18., 175., 91.);
+  vec3 mint = vec3(122., 205., 175.);
+  vec3 lime = vec3(227., 232., 74.);
+  vec3 milk = vec3(244., 244., 224.);
+  vec3 field = mix(green, forest, .87 * mist(q, vec2(.155,.36), vec2(.27,.19), .81));
+  field = mix(field, vec3(5.,129.,91.), .82 * mist(q, vec2(.57,.48), vec2(.21,.17), .24));
+  field = mix(field, mint, .73 * mist(q, vec2(.23,.16), vec2(.22,.073), .47));
+  field = mix(field, lime, .9 * mist(q, vec2(.89,.342), vec2(.24,.17), .43));
+  field = mix(field, lime, .81 * mist(q, vec2(.87,.052), vec2(.16,.057), .62));
+  field = mix(field, vec3(161.,216.,87.), .69 * mist(q, vec2(.49,.367), vec2(.24,.095), .91));
+
+  // A diffuse bank on the right dissolves into a split, cooler white wake.
+  field = mix(field, milk, .88 * mist(q, vec2(.83,.167), vec2(.316,.155), .81));
+  field = mix(field, vec3(212.,233.,230.), .81 * mist(q, vec2(.54,.232), vec2(.43,.123), .51));
+  float upper = smear(q, vec2(.124,.033), vec2(.96,.395), vec2(.024,.075), -.038);
+  field = mix(field, vec3(213.,230.,227.), .79 * upper);
+  float lower = smear(q, vec2(.058,.092), vec2(.67,.429), vec2(.077,.034), .058);
+  float split = mist(q, vec2(.466,.285), vec2(.14,.042), .44);
+  field = mix(field, milk, .85 * lower * (1. - .62 * split));
+  field = mix(field, vec3(230.,239.,232.), .65 * mist(p, vec2(.29,.197), vec2(.178,.078), .94));
+  field = mix(field, lime, .64 * mist(q, vec2(.858,.297), vec2(.128,.08), .57));
+  field = mix(field, mint, .37 * smear(q, vec2(.19,.143), vec2(.55,.303), vec2(.015,.027), -.045));
+
+  // A separate short glancing reflection with a lime fringe and a frayed tip.
+  field = mix(field, lime, .49 * mist(q, vec2(.232,.433), vec2(.128,.067), .56));
+  vec2 tail = mix(p, q, .38);
+  float flash = smear(tail, vec2(.133,.378), vec2(.425,.486), vec2(.022,.047), -.017);
+  field = mix(field, milk, .84 * flash);
+  field = mix(field, green, .34 * mist(p, vec2(.368,.479), vec2(.088,.062), .83));
+  field = mix(field, vec3(216.,242.,234.), .65 * smear(tail, vec2(.219,.429), vec2(.571,.668), vec2(.025,.033), -.036));
+  field = mix(field, green, .5 * mist(p, vec2(.18,.527), vec2(.135,.069), .45));
+  field = mix(field, mint, .74 * mist(p, vec2(.13,.7), vec2(.31,.19), .43));
+
+  vec3 aqua = vec3(94.,203.,208.);
+  vec3 ice = vec3(181.,222.,249.);
+  vec3 ocean = vec3(32.,125.,178.);
+  float trough = smear(q, vec2(.355,.063), vec2(.687,.262), vec2(.046,.018), .046);
+  vec3 blue = mix(aqua, ocean, .76 * trough);
+  blue = mix(blue, ice, .91 * mist(tail, vec2(.544,.246), vec2(.19,.058), .42));
+  field = mix(field, blue, .87 * mist(q, vec2(.535,.197), vec2(.22,.105), .53));
+  vec3 reflection = mix(ice, aqua, .84 * mist(q, vec2(.205,.57), vec2(.18,.091), .45));
+  reflection = mix(reflection, ocean, .54 * mist(tail, vec2(.19,.58), vec2(.11,.046), .62));
+  field = mix(field, reflection, .65 * mist(tail, vec2(.15,.609), vec2(.18,.111), .46));
+  field = mix(field, milk, .66 * smoothstep(.55,.94,p.y));
+  float darkGreen = (1. - smoothstep(130., 173., field.g)) * mist(p, vec2(.28,.326), vec2(.17,.083), .66);
+  field = mix(field, mint, .19 * darkGreen);
+  return mix(field, vec3(255.), .79 * (1.0 - smoothstep(-.05,.28,p.x)));
 }
 
-// Soft, tapered reflections at different angles. Deepen the existing
-// pigment in the troughs and scatter white light over the raised folds.
-vec3 glassLight(vec2 p, vec3 field) {
-  float shade = .22 * mist(p, vec2(.23, .21), vec2(.27, .098), -1.04)
-              + .29 * mist(p, vec2(.53, .348), vec2(.36, .154), -.86)
-              + .12 * mist(p, vec2(.106, .69), vec2(.16, .076), -1.21);
-  float sheen = .48 * mist(p, vec2(.32, .296), vec2(.34, .125), -1.16)
-              + .23 * mist(p, vec2(.71, .315), vec2(.235, .062), -.72)
-              + .41 * mist(p, vec2(.44, .53), vec2(.38, .11), -.94)
-              + .19 * mist(p, vec2(.08, .51), vec2(.19, .24), -.42);
-  vec3 pigment = vec3(255.) - field;
-  vec3 shadow = field - shade * min(1.85 * pigment, field * .92);
-  return mix(shadow, vec3(255.), sheen);
-}
-
-// Combine independent pixel grain with softer clusters in CSS pixels.
-// A rotated sampling grid keeps the clusters off the display axes.
-float photographicGrain(vec2 uv) {
-  vec2 point = mat2(.8, .6, -.6, .8) * (uv * uSkyViewport);
-  float fine = filmGrain(uvec2(gl_FragCoord.xy));
-  float medium = skyGrain(point / .94) - .5;
-  float soft = skyGrain(point / 2.12 + vec2(39., 17.)) - .5;
-  return 33. * fine + 31. * medium + 15. * soft;
+// Small gaps in the ink expose only white paper. Coordinates stay fixed
+// to the print, independent of animation time and drawing-buffer scale.
+float paperFlecks(vec2 uv, vec2 p) {
+  vec2 px = mat2(.8, .6, -.6, .8) * (uv * uSkyViewport);
+  // Follow the direction of the wash. Uneven bristle contact breaks up
+  // both sides of each imprint, leaving open stretches of coloured ink.
+  vec2 brush = vec2(p.x, p.y - .56 * p.x);
+  float drag = skyGrain(brush * vec2(12., 47.)) - .5;
+  float tooth = skyGrain(brush * vec2(58., 146.)) - .5;
+  vec2 q = p + vec2(.021, .066) * drag + vec2(.012, .026) * tooth;
+  // Keep the overlapping tails intact at the right-hand wash.
+  float rightWash = smoothstep(.53, .62, p.x);
+  float load = mix(.64, 1.06, rightWash) * mist(q, vec2(.32,.196), vec2(.165,.092), .59)
+             + mix(.26, .44, rightWash) * mist(q, vec2(.481,.273), vec2(.112,.041), .33)
+             + mix(.63, .89, rightWash) * mist(q, vec2(.217,.418), vec2(.097,.069), .84)
+             + mix(.29, .48, rightWash) * mist(q, vec2(.338,.458), vec2(.113,.031), .46)
+             + .7 * mist(q, vec2(.799,.168), vec2(.145,.102), .88)
+             + .44 * mist(q, vec2(.08,.616), vec2(.13,.091), .39);
+  load *= 1. - .43 * mist(q, vec2(.416,.207), vec2(.116,.021), .61);
+  float pressure = smoothstep(.025, 1.03, load * (1. + .59 * drag + .48 * tooth));
+  pressure *= 1. - .18 * smoothstep(.4, 1., pressure);
+  float density = mix(.038, 1., sqrt(pressure)) + .08 * skyGrain(px / 12.);
+  float aa = .5 * uSkyViewport.x / uSkyResolution.x;
+  float spacing = 1.19;
+  vec2 grid = px / spacing;
+  vec2 base = floor(grid - .5);
+  float inkGap = 0.;
+  for (int i = 0; i < 4; ++i) {
+    vec2 cell = base + vec2(i % 2, i / 2);
+    uvec3 seed = uvec3(ivec3(cell, 73));
+    seed = seed * 1664525u + 1013904223u;
+    seed += seed.yzx * seed.zxy;
+    seed ^= seed >> 16u;
+    seed += seed.yzx * seed.zxy;
+    vec3 random = vec3(seed & 65535u) / 65536.;
+    float radius = mix(.22, .49, float(seed.x >> 16u) / 65536.) + .49 * pressure;
+    float distancePx = length(grid - cell - random.xy) * spacing;
+    float dotAlpha = 1. - smoothstep(radius - aa, radius + aa, distancePx);
+    // Outside every brush footprint, keep a stable 14.7% of the background dots.
+    if (pressure == 0. && (seed.y >> 16u) >= 9634u) continue;
+    inkGap += (1. - inkGap) * step(random.z, density) * dotAlpha;
+  }
+  return inkGap;
 }
 
 // Sky samples from assets/inspo/97e829ce06133233f550935cd7b4652e.jpg.
@@ -163,13 +219,21 @@ vec3 sunsetPaper(float surfaceStrength) {
   float down = 1.0 - uv.y;
   if (uBlueStudy) {
     vec2 skyPoint = vec2(studyX(uv.x), down);
-    vec3 field = daytimeSky(skyPoint);
-    vec3 color = (glassLight(skyPoint, field) + photographicGrain(uv)) / 255.0;
+    // Integrate along the exposure before applying the white copy mask.
+    vec2 drift = vec2(.049, .029);
+    vec3 color = (.25 * daytimeSky(skyPoint - drift)
+                + .50 * daytimeSky(skyPoint)
+                + .25 * daytimeSky(skyPoint + drift)) / 255.0;
     float sides = smoothstep(0.0, 0.26, uv.x) * smoothstep(0.0, 0.11, 1.0 - uv.x);
     if (uCopyBounds.x > 0.0) {
       sides = wrapCoverage(uv) * smoothstep(0.0, 0.11, 1.0 - studyX(uv.x));
     }
     float edges = sides * smoothstep(0.0, 0.14, down) * smoothstep(0.0, 0.13, uv.y);
+    if (surfaceStrength > .5) {
+      color = mix(color, vec3(1.), .30);
+      color += .65 * photographicGrain(uv) / 255.;
+    }
+    color = mix(color, vec3(1.), paperFlecks(uv, skyPoint));
     return mix(vec3(1.0), color, edges * surfaceStrength);
   }
   vec3 upperBlue = vec3(103.0, 128.0, 188.0) / 255.0;
