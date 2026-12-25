@@ -116,6 +116,7 @@ html { scroll-padding-top: 20px; }
   aspect-ratio: 5;
   background: url('../assets/twin/melonite-lockup-white.svg') center / contain no-repeat;
 }
+.footer-social { display: none; }
 .footer-linkedin { display: inline-flex; align-items: center; min-height: 44px; font-size: 17px; font-weight: 500; }
 .site-footer p { margin: 0; }
 .landing-hero { display: grid; grid-template-columns: minmax(0, 1fr) 43%; align-items: center; gap: 6%; margin-block: clamp(24px, 33svh - 200px, 100px) 24px; }
@@ -454,9 +455,23 @@ html { scroll-padding-top: 20px; }
   .site-shell { width: calc(100% - 64px); padding-top: 28px; }
 }
 @media (max-width: 600px) {
-  .site-footer { margin-top: 11px; flex-wrap: wrap; gap: 4px 16px; padding-block: 18px 26px; }
-  .footer-brand { width: 108px; }
-  .site-footer p { width: 100%; text-align: right; font-size: 14px; }
+  .site-footer {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    grid-template-areas: "brand social" "copyright linkedin";
+    justify-items: start;
+    gap: 4px 16px;
+    margin-top: 11px;
+    padding-block: 28px 16px;
+  }
+  .footer-brand { grid-area: brand; width: 108px; }
+  .site-footer p { grid-area: copyright; }
+  .footer-social { grid-area: social; display: block; margin: 0; font-size: 16px; font-weight: 600; }
+  .footer-linkedin { grid-area: linkedin; }
+}
+@media (max-width: 279px) {
+  .site-footer { grid-template-columns: 1fr; grid-template-areas: "brand" "copyright" "social" "linkedin"; }
+  .footer-social { margin-top: 16px; }
 }
 @media (max-width: 540px) {
   .site-shell { width: calc(100% - 40px); padding-top: 24px; }

@@ -29,6 +29,7 @@ export function renderHeader(base: string, logoUrl: string, currentPage?: 'partn
 export function renderFooter(): string {
   return `<footer class="site-footer">
     <span class="footer-brand" role="img" aria-label="${escapeHtml(site.name)}"></span>
+    <h2 class="footer-social">Social</h2>
     <a class="footer-linkedin" href="https://www.linkedin.com/company/melonite">LinkedIn</a>
     <p>${escapeHtml(site.copyright)}</p>
   </footer>`;

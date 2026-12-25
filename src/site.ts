@@ -4,5 +4,5 @@ export const site = {
   contactEmail: 'contact@melonite.ai',
   headline: "The future of financial intelligence is proprietary",
   introduction: "We train and deploy sovereign AI models for the world's leading financial firms.",
-  copyright: 'Melonite © 2026',
+  copyright: 'Melonite Inc. © 2026',
 };
