@@ -252,7 +252,8 @@ function landmarkGeometry(width: number, height: number, left: boolean, profile:
  */
 export function createSkyline(container: HTMLElement, { onError = () => {}, motion = true, motionTarget, extendLeft = false, blueStudy = false }: SkylineOptions = {}): Skyline {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
-  renderer.setClearColor(0xffffff, 1);
+  const paper = new THREE.Color(blueStudy ? getComputedStyle(document.documentElement).backgroundColor : '#fff');
+  renderer.setClearColor(paper, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -267,6 +268,8 @@ export function createSkyline(container: HTMLElement, { onError = () => {}, moti
   // Share one travel accumulator between all materials, including after resize.
   const scrollUniform = { value: 0 };
   const skyUniforms = {
+    // The sky shader works directly in display RGB.
+    uPagePaper: { value: paper.clone().convertLinearToSRGB() },
     uSkyResolution: { value: new THREE.Vector2(1, 1) },
     uSkyViewport: { value: new THREE.Vector2(1, 1) },
     uSkyStrength: { value: 0.42 },

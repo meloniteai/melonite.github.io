@@ -1,3 +1,4 @@
+uniform vec3 uPagePaper;
 uniform vec2 uSkyResolution;
 uniform vec2 uSkyViewport;
 uniform float uSkyStrength;
@@ -234,7 +235,7 @@ vec3 sunsetPaper(float surfaceStrength) {
       color += .65 * photographicGrain(uv) / 255.;
     }
     color = mix(color, vec3(1.), paperFlecks(uv, skyPoint));
-    return mix(vec3(1.0), color, edges * surfaceStrength);
+    return mix(uPagePaper, color, edges * surfaceStrength);
   }
   vec3 upperBlue = vec3(103.0, 128.0, 188.0) / 255.0;
   vec3 middleBlue = vec3(132.0, 156.0, 208.0) / 255.0;

@@ -60,7 +60,7 @@ void main() {
       sides = smoothstep(0.0, 23.0, clearance) * wrapCoverage(uv) *
         smoothstep(0.0, .08, 1.0 - studyX(x)) * mix(.72, 1.0, smoothstep(.14, .66, x));
     }
-    gl_FragColor = vec4(vec3(1.0 - ink * sides), 1.0);
+    gl_FragColor = vec4(uPagePaper * (1.0 - ink * sides), 1.0);
   } else {
     gl_FragColor = vec4(sunsetPaper(0.10) * (1.0 - ink), 1.0);
   }

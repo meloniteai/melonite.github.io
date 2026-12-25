@@ -14,6 +14,22 @@ export function renderSkyline(showCredit = false, description = skylineDescripti
   </figure>`;
 }
 
+function renderResearch() {
+  const post = siteContent.posts.find(item => item.id === 'blue-cell-bench');
+  if (!post?.path) return '';
+  // Use the original publication commit for the undated Markdown post.
+  const date = post.date ?? '2026-11-15';
+  const format = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+  return `<a class="research-card" href="${escapeHtml(import.meta.env.BASE_URL + post.path)}" aria-labelledby="research-post">
+    <div class="resource-art" aria-hidden="true">${workbook()}</div>
+    <div>
+      <h3 id="research-post">${escapeHtml(post.title)}</h3>
+      <p>How well can AI underwrite commercial real estate? We tested 11 models.</p>
+      <div class="research-meta">Blog <span aria-hidden="true">·</span> <time datetime="${date}">${format.format(new Date(date))}</time></div>
+    </div>
+  </a>`;
+}
+
 export function mountLanding(root: HTMLElement): () => void {
   const { headline, introduction } = siteContent;
   const description = skylineDescription
@@ -31,15 +47,8 @@ export function mountLanding(root: HTMLElement): () => void {
           ${renderSkyline(true, description)}
         </div>
         <section class="research-spotlight" aria-labelledby="research-title">
-          <a href="${import.meta.env.BASE_URL}posts/blue-cell-bench/" aria-labelledby="research-title">
-            <div class="resource-art" aria-hidden="true">${workbook()}</div>
-            <div>
-              <!-- The undated article first shipped in the Nov 15, 2026 publication commit. -->
-              <time datetime="2026-11-15">Nov 15, 2026</time>
-              <h2 id="research-title">Blue Cell Bench</h2>
-              <p>How well can AI underwrite commercial real estate?</p>
-            </div>
-          </a>
+          <h2 id="research-title">Research</h2>
+          ${renderResearch()}
         </section>
       </main>
       ${renderFooter()}
