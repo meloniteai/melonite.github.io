@@ -32,6 +32,7 @@ export function renderFooter(): string {
     <h2 class="footer-social">Social</h2>
     <div class="footer-links">
       <a class="footer-linkedin" href="https://www.linkedin.com/company/melonite">LinkedIn</a>
+      <span aria-hidden="true">·</span>
       <a href="https://x.com/MELONITEAI">X</a>
     </div>
     <p>${escapeHtml(site.copyright)}</p>
