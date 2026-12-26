@@ -30,7 +30,10 @@ export function renderFooter(): string {
   return `<footer class="site-footer">
     <span class="footer-brand" role="img" aria-label="${escapeHtml(site.name)}"></span>
     <h2 class="footer-social">Social</h2>
-    <a class="footer-linkedin" href="https://www.linkedin.com/company/melonite">LinkedIn</a>
+    <div class="footer-links">
+      <a class="footer-linkedin" href="https://www.linkedin.com/company/melonite">LinkedIn</a>
+      <a href="https://x.com/MELONITEAI">X</a>
+    </div>
     <p>${escapeHtml(site.copyright)}</p>
   </footer>`;
 }
