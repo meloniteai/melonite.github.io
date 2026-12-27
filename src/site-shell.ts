@@ -5,6 +5,8 @@ function bindHeader() {
   if (!header) return;
   const nav = header.querySelector<HTMLElement>('.site-nav')!;
   const button = nav.querySelector<HTMLButtonElement>('.menu-toggle')!;
+  const contact = nav.querySelector<HTMLAnchorElement>('.partner-link')!;
+  const heroCopy = document.querySelector('.landing-hero .introduction')?.parentElement;
   const panel = nav.querySelector<HTMLElement>('#mobile-menu')!;
   const phone = matchMedia('(max-width: 735px), (pointer: coarse) and (max-width: 960px) and (max-height: 480px)');
   for (const link of nav.querySelectorAll(':scope > a:not(.partner-link)')) panel.append(link.cloneNode(true));
@@ -15,6 +17,10 @@ function bindHeader() {
   const reset = () => {
     toggle(false);
     button.hidden = !phone.matches;
+    if (heroCopy) {
+      if (phone.matches) heroCopy.append(contact);
+      else nav.insertBefore(contact, button);
+    }
   };
   reset();
   phone.addEventListener('change', reset);

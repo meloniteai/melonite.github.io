@@ -57,14 +57,15 @@ html { scroll-padding-top: 20px; }
   .site-nav { display: grid; grid-template-columns: 1fr auto auto auto 1fr; }
   .site-nav > a:first-child { grid-column: 2; }
 }
-.site-nav > .partner-link {
+.partner-link {
   display: inline-flex;
   align-items: center;
   margin-left: auto;
   min-height: 44px;
   white-space: nowrap;
 }
-.site-nav > .partner-link span {
+.partner-link span {
+  font-weight: 700;
   padding: 6px 16px;
   border-radius: 999px;
   background: #000000;
@@ -73,9 +74,9 @@ html { scroll-padding-top: 20px; }
   line-height: 1.2;
 }
 .site-nav > .partner-link::after { content: none; }
-.site-nav > .partner-link:focus-visible { outline: none; }
-.site-nav > .partner-link:focus-visible span { outline: 2px solid var(--trendline-teal); outline-offset: 3px; }
-.site-nav > .partner-link:is(:hover, :active) span { background: #535f5c; }
+.partner-link:focus-visible { outline: none; }
+.partner-link:focus-visible span { outline: 2px solid var(--trendline-teal); outline-offset: 3px; }
+.partner-link:is(:hover, :active) span { background: #535f5c; }
 .site-name:hover { text-decoration: none; }
 :is(.site-nav a, .process-main > a, .labs-links a) { position: relative; text-decoration: none; }
 :is(.site-nav a, .process-main > a, .labs-links a)::after {
@@ -153,13 +154,10 @@ html { scroll-padding-top: 20px; }
 .research-meta { display: flex; align-items: center; gap: 7px; font: 500 14px/1.4 system-ui, sans-serif; }
 .research-meta::before { content: ""; width: 7px; height: 7px; background: currentColor; margin-right: 2px; }
 .research-meta time { color: #636863; font-weight: 400; }
-@media (max-width: 740px) {
-  .research-spotlight { max-width: 390px; }
-  .research-spotlight h2 { max-width: 288px; }
-  .research-card { grid-template-columns: minmax(0, 1fr); gap: 22px; text-align: center; }
-  .research-card .resource-art { width: min(100%, 288px); justify-self: center; }
-  .research-card p { text-wrap: balance; }
-  .research-meta { justify-content: center; }
+@media (max-width: 735px), (pointer: coarse) and (max-width: 960px) and (max-height: 480px) {
+  .research-spotlight { margin-inline: 0; transition: none; }
+  .research-card { grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 390px; margin-inline: 0; text-align: left; }
+  .research-card .resource-art { width: min(100%, 288px); justify-self: start; }
 }
 .journal-layout { --column-gap: 44px; }
 @media (max-width: 800px) {
@@ -288,6 +286,32 @@ html { scroll-padding-top: 20px; }
 /* Keep every step in document order. The surrounding li sets the travel
    distance, so oversized text can always extend the section naturally. */
 @media screen and (prefers-reduced-motion: no-preference) {
+  .process-steps li:first-child .process-scene { border-top: 0; }
+  .process-steps li:first-child .process-scene > span {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .process-steps li:first-child .process-scene > span::after {
+    content: "";
+    width: 130px;
+    height: 1px;
+    background: linear-gradient(to right, var(--trendline-teal) calc(100% * var(--step) / var(--count)), #ccc 0);
+  }
+  @media (max-width: 735px) {
+    .process-steps li:first-child { min-height: calc(100svh - 210px); }
+    .process-scene > span { justify-content: center; }
+  }
+  @media (max-width: 735px) and (max-height: 640px) {
+    .process-main { margin-top: 20px; }
+    .process-steps { margin-top: 16px; }
+    .process-steps li:first-child .process-scene { padding-top: 8px; }
+    .process-steps li:first-child .process-figure { margin-top: 0; }
+  }
+  @media (min-width: 736px) and (max-width: 849px), (min-width: 736px) and (max-height: 619px) {
+    .process-steps li:first-child .process-scene > span { grid-column: 1 / -1; margin-bottom: 12px; }
+    .process-steps li:first-child .process-scene > div:first-of-type { grid-column: 2; }
+  }
   @supports (animation-timeline: view()) and (position: sticky) {
     .process-steps li { view-timeline-name: --step-view; }
     @media (min-width: 850px) and (min-height: 620px) {
@@ -307,53 +331,31 @@ html { scroll-padding-top: 20px; }
         animation: process-focus ease-in-out both;
         animation-timeline: --step-view;
       }
-      /* The first figure is already in view on load. Start its assembly at
-         scroll zero, independently of the section's sticky handoff. */
-      .process-figure[data-plate="files"] {
-        animation: reveal-label ease-out both;
-        animation-timeline: scroll(root block);
-        animation-range: 0px 8svh;
+      /* Step one starts fully assembled. Only fade it on exit. */
+      .process-steps li:first-child .process-scene { animation-name: process-exit; }
+      /* A 74svh step travels 174svh through its view timeline.
+         22.5% of that distance gives each reveal 39.15svh. */
+      .process-figure {
+        --reveal-start: 30%;
+        --reveal-end: 52.5%;
+        --draw-range: 12%;
       }
-      .process-figure [data-depth] {
-        transform-origin: 50% 50%;
-        animation: assemble-plane ease-in-out both;
-        animation-timeline: scroll(root block);
-        animation-range: var(--start) var(--end);
-      }
-      .process-figure :is([data-depth="0"], [data-callout="0"]) { --start: 0px; --end: 12svh; --dx: -5%; --dy: 4%; }
-      .process-figure :is([data-depth="1"], [data-callout="1"]) { --start: 2svh; --end: 15svh; --dx: 4%; --dy: -2%; }
-      .process-figure :is([data-depth="2"], [data-callout="2"]) { --start: 4svh; --end: 18svh; --dx: -3%; --dy: -6%; }
-      .process-figure [data-callout] path {
-        stroke-dasharray: 1;
-        animation: ink-trace ease-in-out both;
-        animation-timeline: scroll(root block);
-        animation-range: calc(var(--start) + 2svh) var(--end);
-      }
-      .process-figure [data-callout] text {
-        animation: reveal-label ease-in-out both;
-        animation-timeline: scroll(root block);
-        animation-range: calc(var(--start) + 5svh) var(--end);
-      }
+      .process-figure[data-plate="tools"] { --draw-range: 14%; }
       .matrix-column, .matrix-nodes, .matrix-trace, .task-record {
         animation: reveal-label ease-in-out both;
         animation-timeline: --step-view;
-        animation-range: var(--start) calc(var(--start) + 12%);
+        animation-range: max(var(--reveal-start), var(--start)) min(var(--reveal-end), calc(var(--start) + var(--draw-range)));
       }
       .task-record { animation-name: register-task; }
       .matrix-trace { stroke-dasharray: 1; animation-name: ink-trace; }
-      .matrix-nodes { animation-range: calc(var(--start) + 7%) calc(var(--start) + 14%); }
-      .curve-axes path {
+      .matrix-nodes { animation-range: calc(var(--start) + 7%) min(var(--reveal-end), calc(var(--start) + 14%)); }
+      .curve-axes path, .ink-curve {
         stroke-dasharray: 1;
         animation: ink-trace ease-in-out both;
         animation-timeline: --step-view;
-        animation-range: 30% 44%;
+        animation-range: var(--reveal-start) var(--reveal-end);
       }
-      .process-scene > span {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        margin-bottom: 18px;
-      }
+      .process-scene > span { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
       .process-scene > span::after {
         content: "";
         width: 130px;
@@ -374,19 +376,13 @@ html { scroll-padding-top: 20px; }
   to { opacity: 1; transform: none; }
 }
 @keyframes reveal-label { from { opacity: 0; } to { opacity: 1; } }
-@keyframes assemble-plane {
-  from { opacity: .28; transform: translate(var(--dx), var(--dy)) scale(.94, .88); }
-  to { opacity: 1; transform: none; }
-}
+@keyframes process-exit { 0%, 66% { opacity: 1; } 76%, 100% { opacity: 0; } }
 @keyframes process-focus {
   0%, 24%, 76%, 100% { opacity: 0; }
   34%, 66% { opacity: 1; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
   .is-active[data-plate="tools"] .matrix-trace { stroke: var(--glint); }
-}
-@media screen and (min-width: 850px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
-  .process-figure.is-active .ink-curve { stroke-dasharray: 1; animation: ink-trace .85s ease-out both; }
 }
 /* Only the centered desktop illustration has a running ambient cycle. */
 @media screen and (min-width: 850px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
@@ -642,8 +638,11 @@ html { scroll-padding-top: 20px; }
 }
 @media (max-width: 735px), (pointer: coarse) and (max-width: 960px) and (max-height: 480px) {
   .site-header { display: flex; gap: 8px; }
-  .site-logo { width: 108px; }
-  .site-nav > .partner-link span { padding: 5px 10px; font-size: 14px; }
+  .site-logo { width: 135px; }
+  .menu-toggle svg { width: 25px; height: auto; }
+  .landing-hero .partner-link { margin: 14px 0 0; font-weight: 500; text-decoration: none; }
+  .partner-link span { padding: 5px 10px; font-size: 14px; }
+  .landing-hero .partner-link span { padding: 6.25px 12.5px; font-size: 17.5px; }
   .site-nav { display: flex; flex: 0 0 auto; gap: 12px; font-size: 17px; white-space: nowrap; }
   .site-nav:has(.menu-toggle:not([hidden])) > :is(a:not(.partner-link), span) { display: none; }
   .site-nav a, .menu-toggle:not([hidden]), .site-name { min-height: 44px; display: flex; align-items: center; }
@@ -656,7 +655,7 @@ html { scroll-padding-top: 20px; }
     display: grid;
     justify-items: start;
     padding: 8px 22px;
-    border-radius: 16px;
+    border-radius: 0;
     background: var(--page-paper);
     box-shadow: 0 4px 22px rgb(20 56 64 / .1);
     max-height: calc(100svh - 100px);
@@ -664,7 +663,9 @@ html { scroll-padding-top: 20px; }
   }
 }
 @media (max-width: 355px) {
-  .site-nav { font-size: 16px; gap: 6px; }
+  .site-header, .site-nav { gap: 2px; }
+  .site-nav { font-size: 16px; }
+  .site-nav > .partner-link span { padding-inline: 7px; }
 }
 
 @media (pointer: fine) and (orientation: landscape) and (min-width: 640px) and (max-width: 960px) and (max-height: 480px) {
@@ -694,7 +695,7 @@ html { scroll-padding-top: 20px; }
   .site-shell--landing { padding-top: 12px; }
   .landing-hero { margin-top: 8px; gap: 12px; justify-items: center; }
   .landing-hero .skyline-figure { width: min(100%, 78svh); }
-  .landing-hero > div:first-child { max-width: 560px; }
+  .landing-hero > div:first-child, .research-spotlight { width: min(100%, 560px); margin-inline: auto; }
   .landing-hero .hero-title { font-size: 26px; }
   .landing-hero .introduction { margin-top: 10px; font-size: 20px; }
 }

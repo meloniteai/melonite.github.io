@@ -58,6 +58,7 @@ export function mountLanding(root: HTMLElement): () => void {
   const skyline = root.querySelector<HTMLElement>('#skyline')!;
   const spotlight = root.querySelector<HTMLElement>('.research-spotlight')!;
   let replayArmed = false;
+  const mobile = matchMedia('(max-width: 735px), (pointer: coarse) and (max-width: 960px) and (max-height: 480px)');
   let canScroll = false;
   function measurePage() {
     // When everything fits, there is no scroll event to reveal the article.
@@ -66,7 +67,7 @@ export function mountLanding(root: HTMLElement): () => void {
   }
   function updateCredit() {
     const away = window.scrollY > 1;
-    spotlight.toggleAttribute('data-pending', canScroll && !away);
+    spotlight.toggleAttribute('data-pending', !mobile.matches && canScroll && !away);
     if (credit.inert !== away) credit.inert = away;
     // Ignore small trackpad movements and elastic overscroll at the top.
     if (window.scrollY >= 24) replayArmed = true;

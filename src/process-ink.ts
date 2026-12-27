@@ -191,7 +191,7 @@ function ripple(now: number) {
   }
 }
 function updateGrain(active: HTMLElement | undefined | null) {
-  const running = desktop.matches && window.scrollY > 1 && active?.dataset.plate === 'files';
+  const running = desktop.matches && active?.dataset.plate === 'files';
   if (!running && frame) {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -233,11 +233,8 @@ document.addEventListener('visibilitychange', selectActive);
 // Both plates can be fully visible during a handoff, with no intersection
 // threshold crossed. Keep the small animated details on the nearer plate.
 let pending = false;
-let atTop = window.scrollY <= 1;
 window.addEventListener('scroll', () => {
-  const wasAtTop = atTop;
-  atTop = window.scrollY <= 1;
-  if (pending || !motion.matches || (visible.size < 2 && wasAtTop === atTop)) return;
+  if (pending || !motion.matches || visible.size < 2) return;
   pending = true;
   requestAnimationFrame(() => {
     pending = false;
@@ -256,22 +253,13 @@ function compactSequence(figure: HTMLElement) {
     effect.pause();
     effects.push(effect);
   };
-  const first = figure.dataset.plate === 'files';
-  add(figure, [{ opacity: 0 }, { opacity: 1 }], 0, first ? .42 : .6);
-  figure.querySelectorAll<HTMLElement>('[data-depth]').forEach(el => {
-    const layer = Number(el.dataset.depth);
-    const offset = ['-5%, 4%', '4%, -2%', '-3%, -6%'][layer];
-    add(el, [
-      { transform: `translate(${offset}) scale(.94,.88)`, transformOrigin: 'center', opacity: .28 },
-      { transform: 'none', transformOrigin: 'center', opacity: 1 },
-    ], layer * .11, .78 + layer * .11);
-  });
-  figure.querySelectorAll('[data-callout], .matrix-nodes').forEach((el, i) =>
+  add(figure, [{ opacity: 0 }, { opacity: 1 }], 0, .6);
+  figure.querySelectorAll('.matrix-nodes').forEach((el, i) =>
     add(el, [{ opacity: 0 }, { opacity: 1 }], .42 + i * .06, 1));
   for (const selector of ['.matrix-column', '.task-record']) {
     const groups = figure.querySelectorAll(selector);
     groups.forEach((el, i) => {
-      const start = .45 * i / groups.length;
+      const start = .45 * i / Math.max(1, groups.length - 1);
       const transform = selector === '.matrix-column' ? 'scaleX(.08)' : 'translateX(-12px)';
       add(el, [
         { opacity: 0, transform, transformBox: 'fill-box', transformOrigin: 'center' },
@@ -281,12 +269,13 @@ function compactSequence(figure: HTMLElement) {
   }
   const strokes = figure.querySelectorAll('.matrix-trace, .curve-axes path, .ink-curve');
   strokes.forEach((el, i) => {
-    const start = el.closest('.curve-axes') ? 0 : .28 * i / strokes.length;
-    add(el, [{ strokeDasharray: '1', strokeDashoffset: 1 }, { strokeDasharray: '1', strokeDashoffset: 0 }], start, start + .72);
+    const curve = figure.dataset.plate === 'curve';
+    const start = curve ? 0 : .28 * i / Math.max(1, strokes.length - 1);
+    add(el, [{ strokeDasharray: '1', strokeDashoffset: 1 }, { strokeDasharray: '1', strokeDashoffset: 0 }], start, curve ? 1 : start + .72);
   });
   let previous = -1;
   return {
-    figure, first,
+    figure,
     seek(progress: number) {
       const time = Math.round(1000 * Math.max(0, Math.min(1, progress)));
       if (time === previous) return;
@@ -298,18 +287,17 @@ function compactSequence(figure: HTMLElement) {
 }
 
 function syncCompactMotion() {
-  let sequences = figures.map(compactSequence);
+  let sequences = figures.filter(el => el.dataset.plate !== 'files').map(compactSequence);
   let pendingFrame = 0;
   function paint() {
     pendingFrame = 0;
     const height = document.documentElement.clientHeight;
     const y = Math.max(0, scrollY);
     const remaining = document.documentElement.scrollHeight - height - y;
-    const progress = sequences.map(({ figure, first }) => {
+    const progress = sequences.map(({ figure }) => {
       const box = figure.getBoundingClientRect();
-      const travel = Math.min(height * .46, box.height * 2.25);
+      const travel = Math.min(height * .3915, box.height * 2.25);
       const entry = (height - box.top) / travel;
-      if (first) return Math.min(y / (height * .21), (height - box.top) / (height * .32));
       // The final diagram can reach the footer before it reaches mid-screen.
       return Math.max(entry, 1 - remaining / travel);
     });
@@ -337,7 +325,7 @@ function syncCompactMotion() {
 let stopCompact: (() => void) | undefined;
 function configureCompactMotion() {
   stopCompact?.();
-  stopCompact = !desktop.matches && motion.matches ? syncCompactMotion() : undefined;
+  stopCompact = motion.matches && (!desktop.matches || !CSS.supports('animation-timeline: view()')) ? syncCompactMotion() : undefined;
 }
 desktop.addEventListener('change', configureCompactMotion);
 motion.addEventListener('change', configureCompactMotion);
