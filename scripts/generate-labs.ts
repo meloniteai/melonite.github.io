@@ -30,12 +30,17 @@ export async function generateLabs(root: string, base: string): Promise<void> {
       <main id="main-content" class="labs-main" aria-label="${escapeHtml(title)}">
         <h1 class="labs-lead">${escapeHtml(labs.description)}</h1>
         <section>
-          <h2>RL tasks</h2>
-          <p>Multi-step underwriting and financial modeling tasks draw on anonymized case files. Each task pairs a verifiable deliverable, such as a completed underwriting workbook, with a task-specific reward signal.</p>
+          <h2>Off-the-shelf RL environments</h2>
+          <p>Multi-step underwriting and financial modeling tasks draw on anonymized case files.</p>
+        </section>
+        <section>
+          <h2>Custom RL environments</h2>
+          <p>We tailor the tasks, deliverables and reward signals to the financial workflows you want to evaluate.</p>
         </section>
         <section>
           <h2>Evaluations</h2>
-          <p>Benchmark models on analyst work from start to finish.</p>
+          <p>Our benchmarks cover private equity analysis, from the technical work of building the first financial model for a potential investment to the more sensitive aspects of due diligence.</p>
+          <p><a href="${escapeHtml(base + 'posts/blue-cell-bench/')}">Read about Blue Cell Bench</a></p>
         </section>
         <div class="labs-links">
           <a href="${escapeHtml(base + 'partners/?audience=data')}">Get in touch</a>
