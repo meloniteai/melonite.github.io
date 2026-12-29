@@ -1,3 +1,4 @@
+import { trend, puzzle, scorecard } from './labs-figures.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { site } from '../src/site.ts';
@@ -7,7 +8,7 @@ import { renderPageMetadata } from './page-metadata.ts';
 export const labs = {
   title: 'For Labs',
   path: 'labs/',
-  description: 'We build RL tasks and evaluations from real financial analyst work.',
+  description: 'We build RL environments and evaluations for financial analyst tasks.',
 };
 
 export async function generateLabs(root: string, base: string): Promise<void> {
@@ -30,17 +31,26 @@ export async function generateLabs(root: string, base: string): Promise<void> {
       <main id="main-content" class="labs-main" aria-label="${escapeHtml(title)}">
         <h1 class="labs-lead">${escapeHtml(labs.description)}</h1>
         <section>
-          <h2>Off-the-shelf RL environments</h2>
-          <p>Multi-step underwriting and financial modeling tasks draw on anonymized case files.</p>
+          <div class="labs-copy">
+            <h2>Off-the-shelf RL environments</h2>
+            <p>Multi-step underwriting and financial modeling tasks draw on anonymized case files.</p>
+          </div>
+          ${trend}
         </section>
         <section>
-          <h2>Custom RL environments</h2>
-          <p>We tailor the tasks, deliverables and reward signals to the financial workflows you want to evaluate.</p>
+          <div class="labs-copy">
+            <h2>Custom RL environments</h2>
+            <p>We tailor the tasks, deliverables and reward signals to the financial workflows you want to evaluate.</p>
+          </div>
+          ${puzzle}
         </section>
         <section>
-          <h2>Evaluations</h2>
-          <p>Our benchmarks cover private equity analysis, from the technical work of building the first financial model for a potential investment to the more sensitive aspects of due diligence.</p>
-          <p><a href="${escapeHtml(base + 'posts/blue-cell-bench/')}">Read about Blue Cell Bench</a></p>
+          <div class="labs-copy">
+            <h2>Evaluations</h2>
+            <p>Our benchmarks cover private equity analysis, from the technical work of building the first financial model for a potential investment to the more sensitive aspects of due diligence.</p>
+            <p><a href="${escapeHtml(base + 'posts/blue-cell-bench/')}">Read about Blue Cell Bench</a></p>
+          </div>
+          ${scorecard}
         </section>
         <div class="labs-links">
           <a href="${escapeHtml(base + 'partners/?audience=data')}">Get in touch</a>

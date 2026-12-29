@@ -251,7 +251,9 @@ html { scroll-padding-top: 20px; }
 
 .labs-main { flex: 1; width: min(100%, 840px); margin: clamp(42px, 6vw, 64px) auto 48px 0; }
 .labs-lead { margin: 0 0 clamp(32px, 4vw, 48px); max-width: 32ch; font-size: clamp(30px, 3.2vw, 42px); font-weight: 600; line-height: 1.15; text-wrap: balance; }
-.labs-main section { display: grid; gap: 10px; padding: 28px 0; border-top: 1px solid #ccc; }
+.labs-copy { display: grid; gap: 10px; }
+.labs-figure { display: block; width: 100%; aspect-ratio: 1; }
+.labs-main section { display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: center; gap: 40px; padding: 28px 0; border-top: 1px solid #ccc; }
 .labs-main h2 { margin: 0; font-size: clamp(24px, 2.3vw, 28px); font-weight: 600; }
 .labs-main section p { margin: 0; max-width: 68ch; font-size: clamp(20px, 1.8vw, 22px); line-height: 1.45; text-wrap: pretty; }
 .labs-main section a { text-decoration: underline 1px var(--trendline-teal); text-underline-offset: 4px; }
@@ -260,7 +262,10 @@ html { scroll-padding-top: 20px; }
 .labs-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 21px; font-weight: 500; }
 .labs-links a::after { bottom: 6px; }
 @media (max-width: 735px) {
-  .labs-main section { gap: 8px; padding: 22px 0; }
+  .labs-copy { display: contents; }
+  .labs-figure { grid-area: 1 / 2; }
+  .labs-main section p { grid-column: 1 / -1; }
+  .labs-main section { grid-template-columns: minmax(0, 1fr) clamp(64px, 20vw, 96px); gap: 8px 16px; padding: 22px 0; }
   .labs-links a { font-size: 19px; }
 }
 .process-main { width: min(100%, 720px); margin: clamp(42px, 6vw, 64px) auto 48px; flex: 1; }
