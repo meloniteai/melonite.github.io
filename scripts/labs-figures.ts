@@ -14,21 +14,32 @@ function plate(id: string, drawing: string): string {
         <stop offset="1" stop-color="#151515"/>
       </linearGradient>
       <filter id="${id}-film" filterUnits="userSpaceOnUse" x="-3" y="-3" width="126" height="126" color-interpolation-filters="sRGB">
-        <feOffset in="SourceGraphic" dx="1" dy="-.45"/>
+        <!-- Green ink fades to pale paper, with shadows just above the footer tone. -->
+        <feComponentTransfer in="SourceGraphic" result="ink">
+          <feFuncR type="table" tableValues="0.152 0.290 0.492 0.726 0.976"/>
+          <feFuncG type="table" tableValues="0.216 0.386 0.588 0.798 0.992"/>
+          <feFuncB type="table" tableValues="0.180 0.330 0.532 0.758 0.980"/>
+        </feComponentTransfer>
+        <feOffset in="ink" dx="1" dy="-.45"/>
         <feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="red"/>
-        <feOffset in="SourceGraphic" dx="-1" dy=".45"/>
+        <feOffset in="ink" dx="-1" dy=".45"/>
         <feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="cyan"/>
         <feBlend in="red" in2="cyan" mode="screen" result="split"/>
-        <feComposite in="SourceGraphic" in2="split" operator="arithmetic" k2=".62" k3=".38" result="exposure"/>
+        <feComposite in="ink" in2="split" operator="arithmetic" k2=".62" k3=".38" result="exposure"/>
         <feTurbulence type="fractalNoise" baseFrequency=".83" seed="${id.length}"/>
         <feColorMatrix values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="grain"/>
         <feComposite in="exposure" in2="grain" operator="arithmetic" k2="1" k3=".23" k4="-.115"/>
+      </filter>
+      <filter id="${id}-motion" filterUnits="userSpaceOnUse" x="-36" y="-12" width="192" height="144" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="8 .85"/>
+        <feOffset dx="-6" result="trail"/>
+        <feComposite in="SourceGraphic" in2="trail" operator="arithmetic" k2=".42" k3=".58"/>
       </filter>
       <filter id="${id}-burn"><feGaussianBlur stdDeviation="3.5"/></filter>
     </defs>
     <g filter="url(#${id}-film)">
       <rect x="-4" y="-4" width="128" height="128" fill="#f5f5f5"/>
-      ${drawing}
+      <g filter="url(#${id}-motion)">${drawing}</g>
       <path d="M-1 0Q53 -6 121 0Q126 42 120 121Q79 126 0 120Q-6 75 -1 0Z"
         fill="none" stroke="#261811" stroke-width="7" opacity=".25" filter="url(#${id}-burn)"/>
     </g>

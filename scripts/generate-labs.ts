@@ -53,7 +53,7 @@ export async function generateLabs(root: string, base: string): Promise<void> {
           ${scorecard}
         </section>
         <div class="labs-links">
-          <a href="${escapeHtml(base + 'partners/?audience=data')}">Get in touch</a>
+          <a href="${escapeHtml(base + 'partners/?audience=data')}">Get a sample</a>
         </div>
       </main>
       ${renderFooter()}
